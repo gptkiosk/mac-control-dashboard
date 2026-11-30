@@ -5,7 +5,16 @@ uses no model tokens. Live work starts only from a reviewed planning/submission 
 
 ## From brief to work
 
-1. Create a project, choose an allowlisted working directory, and write its goal,
+A line of steps at the top of each project shows where it stands: Brief, Plan, Review and
+approve, Work runs, Done. Beside it is one sentence on what is happening and one button for
+the next action, such as **Review & submit** or **Resume dispatch**. Everything else for the
+project (replanning, pausing, exporting, closing, deleting) is under **More** in the heading.
+
+1. Create a project. **New project** is a short set of steps: Basics (name, type and
+   what you want), Template details, Extras and options, then Approve and submit. A step
+   marked **Needs you** has something only you can give; the rest is already filled by the
+   template or a default and can be passed with **Next**. The last step lists anything still
+   missing. Choose an allowlisted working directory, and write its goal,
    constraints and exclusions. Set **Story assignment preference** from Economy / OpenClaw
    first through Balanced to Capability / Claude & Codex first. The initial default is centered
    at Balanced (50/100). Save changes as a new revision.
@@ -21,16 +30,23 @@ uses no model tokens. Live work starts only from a reviewed planning/submission 
 3. Edit the returned visual map. Add phases and child stories, drag nodes, use Arrange or
    Fit map, and choose each story's instructions, scope, definition of done, agent, model,
    Read/Edit mode, OpenClaw target and prerequisites. Circular links are refused.
+   A story needs a title, instructions, a definition of done and a scope before the plan
+   can be submitted. Stories still missing one are listed above the map and marked
+   **Needs details**; selecting one highlights the empty fields.
 4. Add ordered **Model route** alternatives where appropriate. They are part of the
    reviewed revision, never generated dynamically from a failure. Choose execution mode.
-5. **Review & submit** first shows the standards check for this plan: what it breaks (an area the
+5. **Review & submit** is four short steps: Summary, Checks, Stories and Approve. A step
+   marked **Needs you** has something to fix or approve; the others can be passed with
+   **Next**. Checks shows the standards check for this plan: what it breaks (an area the
    repository's standards do not list, a risk below an area's minimum, a high-risk story on a
    free-only route), one line per story, with the areas the standards do list shown once. A plan
    that fails it cannot be submitted until you fix the stories or plan again from scratch.
    It then freezes this revision, working branch, assignments and routes.
    Hermes returns a dependency-respecting order. MCD creates those board stories once.
    Board edits/dependency changes/deletion cannot bypass the project approval.
-6. **Stories & runs** links to actual task evidence. Successful runs stop in Review.
+6. **Stories & runs** lists the stories that need you first, then running, in review,
+   waiting and done, and says why a story is waiting. Rarer choices such as retrying on
+   another route are under **Other actions**. It links to actual task evidence. Successful runs stop in Review.
    Verify the definition of done, edit the handoff summary and accept it. Human stories
    need a verified operator summary. Dependencies wait for acceptance, rather than merely
    successful process exit. Pause dispatch blocks new stories; current runs can finish.

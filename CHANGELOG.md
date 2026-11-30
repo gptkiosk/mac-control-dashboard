@@ -10,7 +10,43 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+### Changed
+- **New project** is now a short step-by-step form: Basics, Template details,
+  Extras and options, then Approve and submit. Each step shows whether it needs
+  you. Answers and settings a template already fills in are shown for editing
+  but can be passed with Next; only what you still have to give is highlighted.
+- Template settings show the template's own guidance and the allowed range, and
+  required fields are marked the same way throughout the form.
+- The submit step lists what is still missing, with links to the step that
+  needs it, instead of reporting it after a failed click. Submit stays disabled
+  until that list is empty.
+- Staged reference images are listed and can be removed before submitting, and
+  the planning options show their current values in one line.
+- Every project shows where it stands on one line (Brief, Plan, Review and
+  approve, Work runs, Done) with a sentence on what is happening and the single
+  next action as one button. The project's other actions moved from the heading
+  into a **More** menu; **Save revision** stays in the heading.
+- **Review & submit** and the planning request are short steps: Summary, Checks,
+  Stories, Approve (planning has two). It opens on Checks when the standards
+  check fails, lists stories missing a scope or definition of done first, and
+  the last step says what still stops submission. The approvals are unchanged.
+- **Stories & runs** groups a project's stories by what to look at first: Needs
+  you, Running, In review, Waiting, then Done, with a one-line count at the top.
+  Planning tasks and attempts replaced by a replan are folded away below.
+- Each story shows a colored status chip and, where there is one, the reason it
+  is waiting or was reported unfinished. A row keeps one main action; rarer ones
+  (retry on another route, rerun, accept anyway) are under **Other actions**.
+- The story editor on the planning map groups its fields under What to do, How
+  it is checked, Who runs it and Order, with a short hint on instructions,
+  definition of done and scope.
+- A plan that is still being edited says which stories are not ready to submit
+  and what each is missing, with a link to the story. Those stories are marked
+  **Needs details** on the map and the empty fields are highlighted in the
+  editor, instead of the gap being reported only when you submit.
+
 ### Fixed
+- Pressing Escape or clicking outside **New project** no longer discards a form
+  you have started without asking. Cancel still closes it at once.
 - Usage on Claude Fable 5.2 and GPT-6.1 Terra is priced. Both were missing from
   the price catalog, so the Agents page left their records out of the API
   equivalent and reported them as unpriced. Rates are the providers' published

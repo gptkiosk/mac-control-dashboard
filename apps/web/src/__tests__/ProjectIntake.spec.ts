@@ -33,3 +33,15 @@ it('is not ready until a required setting without a default is chosen',async()=>
   await w.setProps({modelValue:{subject:'Forces',level:'adult'}})
   expect(w.emitted('ready')!.at(-1)![0]).toBe(true)
 })
+
+it('names the required answers still missing, highlights only those, and shows a setting\'s own guidance',async()=>{
+ stubFetch(()=>({body:{...intake,questions:[...intake.questions,{id:'depth',label:'Depth',prompt:'How deep the unit goes.',type:'integer',min:1,max:5,default:2,required:false}]}}))
+ const w=mount(ProjectIntake,{props:{projectType:'demo',modelValue:{}}})
+ await flushPromises()
+ expect(w.emitted('missing')!.at(-1)![0]).toEqual(['Subject','Reading level'])
+ expect(w.findAll('.needs-you').map(n=>n.get('span').text().split(' (required)')[0])).toEqual(['Subject','Reading level'])   // defaults and optional answers are not highlighted
+ const hints=w.findAll('.hint').map(h=>h.text())
+ expect(hints).toContain('Allowed: 1 to 12.');expect(hints).toContain('How deep the unit goes. Allowed: 1 to 5.')    // a prompt that repeats its label is not shown twice
+ await w.setProps({modelValue:{subject:'Forces',level:'adult'}})
+ expect(w.emitted('missing')!.at(-1)![0]).toEqual([]);expect(w.findAll('.needs-you')).toHaveLength(0)
+})

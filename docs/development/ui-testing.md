@@ -16,6 +16,67 @@ Screenshots are task-local `compact-template-selects-*-2026-11-02.png`.
 No API, provider, prompt or runtime policy change; prompt-size impact is zero.
 Paired source/tests/builds and signed release/installation are separate gates.
 
+## Project path and review steps preview (2026-11-30)
+
+Branch `feat/project-path-wizard`, stacked on `feat/new-project-dialog-clarity`.
+Start the fixture server as below and open
+`http://127.0.0.1:5193/tests/fixtures/project-path.html`; add
+`?state=draft`, `planning`, `planning_failed`, `review` (default), `active`,
+`paused` or `complete` to see each stage. It renders the actual Projects view
+with one synthetic project; in `review` the plan has one failing standards check
+and one story without a scope. Every write returns 403, so nothing is saved,
+planned or submitted.
+
+Checked in dark theme at 1200px, `review` state only: the progress line, its
+sentence and single next action, the More button, and Review & submit opening on
+the failing Checks step. Not checked in a browser: the other states, the open
+More menu, light theme and phone width.
+
+## Story editor preview (2026-11-30)
+
+Branch `feat/story-editor-clarity`, stacked on `feat/stories-runs-clarity`. Start
+the fixture server as below and open
+`http://127.0.0.1:5193/tests/fixtures/project-stories.html?project=2`. It
+renders the actual Projects view with one synthetic plan in review: a complete
+story, one missing its definition of done and scope, and one new and empty.
+Every write returns 403, so nothing is saved, planned or submitted.
+
+Checked in dark theme at 1400px: the not-ready list and its links, the Needs
+details marker on map nodes, the editor's field groups, hints and highlighted
+empty fields. Not checked in a browser: light theme, phone width, and a
+parallel build's integration-story rule.
+
+## Stories & runs preview (2026-11-30)
+
+Branch `feat/stories-runs-clarity`, stacked on `feat/new-project-dialog-clarity`.
+Start the fixture server as below and open
+`http://127.0.0.1:5193/tests/fixtures/project-stories.html`. It renders the
+actual Projects view on the Stories & runs tab with one synthetic active
+project: stories in review, failed with an unfinished report, waiting on a
+person, running, queued behind others and done, plus a planning task and a
+superseded attempt. Every write returns 403, so nothing is retried, accepted or
+sent.
+
+Checked in dark theme at 1100px: group order and counts, status chips, the
+reason lines, one main action per row and the Other actions menu closed. Not
+checked in a browser: light theme, phone width, and opening the menu.
+
+## New project wizard preview (2026-11-30)
+
+Branch `feat/new-project-dialog-clarity`, based on fetched main. From `apps/web`
+with Node 22, run `npm run dev -- --config vite.fixtures.config.ts` and open
+`http://127.0.0.1:5193/tests/fixtures/new-project.html`; stop only its
+foreground process with Ctrl-C. The entry renders the actual Projects view with
+three synthetic project types and their intake questions. Every write returns
+403 and routes without synthetic data return 404, so nothing is created,
+planned or sent; the planner picker therefore shows a fixture notice.
+
+Checked: the four steps and their Needs you / ready states, highlighted required
+answers against template-filled settings, setting guidance and ranges, the
+missing-items list on the last step, Back/Next, light and dark themes, and the
+375px layout with no sideways scroll. Not checked in a browser: reference-image
+staging. No API, provider, prompt or runtime policy change.
+
 ## 0.6.91 template-store preview (2026-11-02)
 
 Branch `codex/textbook-template-icons`, based on fetched main. From `apps/web`

@@ -314,7 +314,7 @@ it('previews the saved output and requires document review before sending its ha
  const writes=f.mock.calls.filter(([u,init])=>(init?.method??'GET')!=='GET'&&u!=='/api/keys/check'&&u!=='/api/routes/preview')
  expect(writes).toHaveLength(1)
  expect(JSON.parse(String(writes[0]![1]?.body)).output_sha256).toBe(output.sha256)
- expect(w.text()).toContain('STORY · Done');w.unmount()
+ expect(w.get('[data-testid=work-group-done]').text()).toContain('Done');w.unmount()
 })
 
 it('opens the exact output review from the task board without submitting approval',async()=>{
@@ -502,5 +502,115 @@ it('shows planning under the project header and brings it into view as soon as S
  expect(pane.compareDocumentPosition(settings)&Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()   // progress comes before Project settings
  expect(scrolled).toContain('planning-progress')
  expect(document.activeElement).toBe(pane)
+ w.unmount()
+})
+
+it('walks a new project as steps, marks only what still needs the person, and says what is left before submitting',async()=>{
+ const {w}=await setup()
+ await w.findAll('button').find(b=>b.text()==='+ New project')!.trigger('click')
+ const {DOMWrapper}=await import('@vue/test-utils');const modal=new DOMWrapper(document.querySelector('[role=dialog]')!)
+ const step=(id:string)=>modal.get(`[data-testid=new-step-${id}]`)
+ expect(step('basics').classes()).toContain('needs');expect(step('basics').attributes('aria-current')).toBe('step')
+ expect(step('options').classes()).not.toContain('needs');expect(step('options').text()).toContain('Defaults set')   // defaults can be passed with Next
+ expect(modal.find('[data-testid=new-step-template]').exists()).toBe(false)                                           // no template chosen, no template step
+ await modal.get('input[data-autofocus]').setValue('Stepped project');await modal.get('textarea').setValue('A reviewed brief')
+ expect(step('basics').classes()).not.toContain('needs')
+ await modal.get('[data-testid=new-next]').trigger('click');expect(step('options').attributes('aria-current')).toBe('step')
+ await modal.get('[data-testid=new-next]').trigger('click');expect(step('submit').attributes('aria-current')).toBe('step')
+ expect(modal.find('[data-testid=new-next]').exists()).toBe(false)
+ const submit=modal.findAll('button').find(b=>b.text()==='Submit to Hermes')!
+ expect(modal.get('[data-testid=new-missing]').text()).toContain('Your approval to start planning');expect(submit.attributes('disabled')).toBeDefined()
+ await modal.get('input[type=checkbox]:not([data-testid])').setValue(true)
+ expect(modal.find('[data-testid=new-missing]').exists()).toBe(false);expect(submit.attributes('disabled')).toBeUndefined()
+ await modal.get('[data-testid=new-back]').trigger('click');expect(step('options').attributes('aria-current')).toBe('step')
+ w.unmount()
+})
+
+it('asks before Escape discards a started new project, and closes an untouched one at once',async()=>{
+ const {w}=await setup()
+ const open=async()=>{await w.findAll('button').find(b=>b.text()==='+ New project')!.trigger('click')}
+ const escape=async()=>{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await flushPromises()}
+ const confirm=vi.fn(()=>false);vi.stubGlobal('confirm',confirm)
+ await open();await escape()
+ expect(confirm).not.toHaveBeenCalled();expect(document.querySelector('[role=dialog]')).toBeNull()
+ await open()
+ const {DOMWrapper}=await import('@vue/test-utils');await new DOMWrapper(document.querySelector('[role=dialog]')!).get('input[data-autofocus]').setValue('Half written')
+ await escape()
+ expect(confirm).toHaveBeenCalledTimes(1);expect(document.querySelector('[role=dialog]')).not.toBeNull()       // declined: the form stays
+ confirm.mockReturnValue(true);await escape()
+ expect(document.querySelector('[role=dialog]')).toBeNull()
+ w.unmount()
+})
+
+it('shows where a project stands and one next action, with every other action under More',async()=>{
+ const {w}=await setup('review')
+ const path=w.get('[data-testid=project-path]')
+ expect(['brief','plan','review','run','done'].map(id=>path.get(`[data-testid=path-step-${id}]`).attributes('aria-current'))).toEqual([undefined,undefined,'step',undefined,undefined])
+ expect(path.get('[data-testid=path-step-plan]').text()).toContain('Done');expect(path.get('[data-testid=path-step-review]').classes()).toContain('needs')
+ expect(path.get('[data-testid=path-action]').text()).toBe('Review & submit')
+ expect(w.findAll('button').filter(b=>b.text()==='Review & submit')).toHaveLength(1)                    // the next action is not repeated under More
+ const more=w.get('[data-testid=project-more]').findAll('button').map(b=>b.text())
+ expect(more).toContain('Revise plan…');expect(more).toContain('Export context');expect(more).toContain('Close project…')
+ await w.get('.node-editor input').setValue('Renamed story')                                            // an unsaved edit comes first
+ expect(path.get('[data-testid=path-action]').text()).toBe('Save revision');expect(path.text()).toContain('Unsaved edits.')
+ expect(w.findAll('button').filter(b=>b.text()==='Save revision')).toHaveLength(1)
+ w.unmount()
+})
+
+it('points a running project at Stories & runs and a paused one at Resume dispatch',async()=>{
+ const running=await setup('active')
+ const action=running.w.get('[data-testid=path-action]')
+ expect(running.w.get('[data-testid=path-step-run]').attributes('aria-current')).toBe('step');expect(action.text()).toBe('Open Stories & runs')
+ await action.trigger('click');expect(running.w.find('.work-panel').exists()).toBe(true);expect(running.w.find('[data-testid=path-action]').exists()).toBe(false)
+ running.w.unmount()
+ const paused=await setup('paused')
+ expect(paused.w.get('[data-testid=path-action]').text()).toBe('Resume dispatch');expect(paused.w.get('[data-testid=project-path]').text()).toContain('Dispatch is paused.')
+ paused.w.unmount()
+})
+
+it('groups stories by what needs the person first, explains why a story waits, and keeps rarer actions in a menu',async()=>{
+ const base={role:'story',revision:1,agent:'codex',model:'m'}
+ const tasks=[
+  {...base,card_id:5,node_key:'a',title:'Queued behind another',column:'queued',blocked_by:[6]},
+  {...base,card_id:6,node_key:'b',title:'Reported unfinished',column:'failed',run_id:9,run_stage:'failed',incomplete_reason:'Two sections are missing.',retry_routes:[{agent:'claude',model:'claude-haiku-5-5'}]},
+  {...base,card_id:7,node_key:'c',title:'Finished',column:'done',run_id:8,run_stage:'succeeded'},
+  {...base,card_id:8,node_key:'d',title:'Old attempt',column:'failed',superseded:true},
+  {...base,card_id:9,node_key:'p',role:'planning',title:'Plan the work',column:'done'},
+ ] as never as import('@/lib/projects').ProjectTask[]
+ const {w}=await setup('active',tasks)
+ await w.findAll('nav.tabs button').find(b=>b.text()==='Stories & runs')!.trigger('click');await flushPromises()
+ expect(w.findAll('.work-group').map(g=>g.attributes('data-testid'))).toEqual(['work-group-needs','work-group-waiting','work-group-done','work-group-planning','work-group-superseded'])
+ expect(w.get('[data-testid=work-summary]').text()).toBe('1 needs you · 1 waiting · 1 done')
+ const needs=w.get('[data-testid=work-group-needs]')
+ expect(needs.text()).toContain('#6 Reported unfinished');expect(needs.get('.status-chip').text()).toBe('Failed')
+ expect(needs.get('[data-testid=work-reason]').text()).toBe('Reported unfinished: Two sections are missing.')
+ expect(needs.findAll('.work-actions > button').map(b=>b.text())).toEqual(['Retry same story'])                       // one main action in the row
+ expect(needs.findAll('.more-actions button').map(b=>b.text())).toEqual(['Retry with Claude · claude-haiku-5-5','Accept anyway…'])
+ expect(w.get('[data-testid=work-group-waiting] [data-testid=work-reason]').text()).toBe('Waiting for #6 to be accepted.')
+ expect(w.get('[data-testid=work-group-planning]').element.tagName).toBe('DETAILS')                                    // background detail stays folded
+ expect(w.get('[data-testid=work-group-superseded]').findAll('button')).toHaveLength(0)
+ w.unmount()
+})
+
+it('says which stories are not ready to submit, marks them on the map and in the editor, and clears as they are filled in',async()=>{
+ const {w}=await setup('review')
+ expect(w.find('[data-testid=story-gaps]').exists()).toBe(true)                                   // the fixture story has no instructions, definition of done or scope
+ expect(w.get('[data-testid=story-gaps]').text()).toContain('Bounded implementation: instructions, definition of done, scope')
+ expect(w.findAll('[data-testid=node-gap]')).toHaveLength(1)
+ await w.get('[data-testid=story-gaps] button').trigger('click')
+ const editor=w.get('.node-editor')
+ expect(editor.findAll('.editor-group').map(h=>h.text())).toEqual(['What to do','How it is checked','Who runs it','Order'])
+ expect(editor.findAll('.needs-you')).toHaveLength(3)
+ const areas=editor.findAll('textarea')
+ await areas[0]!.setValue('Do the bounded work.');await areas[1]!.setValue('The check passes.')
+ expect(w.get('[data-testid=story-gaps]').text()).toContain('Bounded implementation: scope')
+ await areas[2]!.setValue('Only its own files.')
+ expect(w.find('[data-testid=story-gaps]').exists()).toBe(false);expect(w.findAll('[data-testid=node-gap]')).toHaveLength(0);expect(editor.findAll('.needs-you')).toHaveLength(0)
+ w.unmount()
+})
+
+it('does not mark stories as needing details once the plan is approved and locked',async()=>{
+ const {w}=await setup('active')
+ expect(w.find('[data-testid=story-gaps]').exists()).toBe(false);expect(w.findAll('[data-testid=node-gap]')).toHaveLength(0)
  w.unmount()
 })

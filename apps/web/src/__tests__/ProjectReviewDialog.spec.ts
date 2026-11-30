@@ -20,8 +20,8 @@ it('shows the facts, a short explanation and one action row instead of a wall of
   const t = dlg().textContent ?? ''
   expect(t).toContain('Review project submission'); expect(t).toContain('/work/site'); expect(t).toContain('One story at a time, in dependency order')
   expect(dlg().querySelector('.actions')).not.toBeNull()
-  expect([...dlg().querySelectorAll('.actions button')].map(b => b.textContent?.trim())).toEqual(['Back to map', 'Submit approved revision'])
-  expect(dlg().querySelectorAll('details')).toHaveLength(2)                                   // stories and billing are folded away
+  expect([...dlg().querySelectorAll('.actions button')].map(b => b.textContent?.trim())).toEqual(['Back to map', 'Next: Checks', 'Submit approved revision'])
+  expect(dlg().querySelectorAll('details')).toHaveLength(1)                                   // billing is folded away; stories are their own step
   w.unmount()
 })
 
@@ -80,5 +80,33 @@ it('shows the dashboard-run repository setup as step 1, and the repository once 
   await w.setProps({ repository: { name: 'twodoors-website', repo: 'gptkiosk/twodoors-website', folder: 'twodoors-website', branch: 'project-5/setup' } } as never)
   expect(dlg().querySelector('[data-testid=repo-step]')).toBeNull()
   expect(dlg().textContent).toContain('gptkiosk/twodoors-website · twodoors-website/ · project-5/setup')
+  w.unmount()
+})
+
+
+it('walks a submission as steps, opens on the checks when one fails, and highlights only stories with a gap', async () => {
+  const stepEl = (id: string) => dlg().querySelector(`[data-testid=review-step-${id}]`) as HTMLElement
+  const click = async (sel: string, w: ReturnType<typeof open>) => { (dlg().querySelector(sel) as HTMLElement).click(); await w.vm.$nextTick() }
+  const w = open(base({ coordination: false, stories: [story('a'), story('b', { scope: '' })] }))
+  expect(['summary', 'checks', 'stories', 'approve'].map(id => stepEl(id).getAttribute('aria-current'))).toEqual(['step', null, null, null])
+  expect(stepEl('checks').classList.contains('needs')).toBe(false)                            // nothing to fix: pass it with Next
+  expect(stepEl('stories').classList.contains('needs')).toBe(true); expect(stepEl('approve').classList.contains('needs')).toBe(true)
+  await click('[data-testid=review-next]', w); await click('[data-testid=review-next]', w)
+  expect(stepEl('stories').getAttribute('aria-current')).toBe('step')
+  expect([...dlg().querySelectorAll('.stories article')].map(a => [a.querySelector('h4')!.textContent, a.classList.contains('gap')])).toEqual([['Story b', true], ['Story a', false]])
+  await click('[data-testid=review-next]', w)
+  expect(dlg().querySelector('[data-testid=review-next]')).toBeNull()
+  expect(dlg().querySelector('[data-testid=review-remaining]')!.textContent).toContain('Your approval'); expect(confirmButton().disabled).toBe(true)
+  await w.setProps({ coordination: true } as never)
+  expect(dlg().querySelector('[data-testid=review-remaining]')).toBeNull(); expect(confirmButton().disabled).toBe(false)
+  w.unmount()
+  const bad = open(base({ standardsCheck: { source: 'repository', problems: ['x: risk low is below the minimum'], areas: [] } }))
+  expect(stepEl('checks').getAttribute('aria-current')).toBe('step'); expect(stepEl('checks').classList.contains('needs')).toBe(true)
+  bad.unmount()
+})
+
+it('keeps a planning request to two steps', () => {
+  const w = open(base({ mode: 'plan', coordination: false }))
+  expect([...dlg().querySelectorAll('[data-testid^=review-step-]')].map(e => e.getAttribute('data-testid'))).toEqual(['review-step-summary', 'review-step-approve'])
   w.unmount()
 })
