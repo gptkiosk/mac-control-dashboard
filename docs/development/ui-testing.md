@@ -16,6 +16,22 @@ Screenshots are task-local `compact-template-selects-*-2026-11-02.png`.
 No API, provider, prompt or runtime policy change; prompt-size impact is zero.
 Paired source/tests/builds and signed release/installation are separate gates.
 
+## Project path and review steps preview (2026-11-30)
+
+Branch `feat/project-path-wizard`, stacked on `feat/new-project-dialog-clarity`.
+Start the fixture server as below and open
+`http://127.0.0.1:5193/tests/fixtures/project-path.html`; add
+`?state=draft`, `planning`, `planning_failed`, `review` (default), `active`,
+`paused` or `complete` to see each stage. It renders the actual Projects view
+with one synthetic project; in `review` the plan has one failing standards check
+and one story without a scope. Every write returns 403, so nothing is saved,
+planned or submitted.
+
+Checked in dark theme at 1200px, `review` state only: the progress line, its
+sentence and single next action, the More button, and Review & submit opening on
+the failing Checks step. Not checked in a browser: the other states, the open
+More menu, light theme and phone width.
+
 ## New project wizard preview (2026-11-30)
 
 Branch `feat/new-project-dialog-clarity`, based on fetched main. From `apps/web`
