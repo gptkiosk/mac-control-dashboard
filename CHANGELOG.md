@@ -16,6 +16,9 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 - **Refreshed Agent tools catalog (`tool_catalog.json` & lockfiles).** Updated pinned versions and hash-locked dependencies so Settings → Agent tools offers current upgrades: Claude Code `2.1.299 → 2.1.332`, Codex `0.162.1 → 0.172.0`, OpenClaw `2026.10.6 → 2026.11.12`, Hermes `0.22.0 → 0.23.5`, Grok Build `1.0.52 → 1.0.96`, Playwright `1.64.1 → 1.65.1`, and managed Node.js `24.22.1 → 24.22.3`.
 - Updated `scripts/tools/check.py` to check `agy` against its official Google Cloud Storage manifest instead of falling back to Hermes.
 
+### Fixed
+- Tightened the Template store icon `LOCAL` / `STORE` ribbon sizing so the full label fits cleanly on 48×48 icons without truncating.
+
 ## [0.6.93] - 2026-11-30
 
 ### Added

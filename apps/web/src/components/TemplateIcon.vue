@@ -35,9 +35,9 @@ const badgeTitle = computed(() => props.source === 'local' ? 'Locally imported t
 .ticon-wrap.is-local { outline: 1.5px solid var(--warn); outline-offset: -1.5px; }
 .ticon { inline-size: 100%; block-size: 100%; display: block; object-fit: cover; }
 .placeholder { display: grid; place-items: center; padding-bottom: 0.7rem; background: linear-gradient(145deg, var(--tile-accent), color-mix(in srgb, var(--tile-accent) 62%, #0b1020)); color: #fff; font-weight: var(--font-weight-strong); font-size: var(--font-size-sm); letter-spacing: var(--nav-letter-spacing); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
-.source-ribbon { position: absolute; inset-inline: 0; inset-block-end: 0; display: flex; align-items: center; justify-content: center; gap: 2px; padding: 1px 3px 2px; font-size: 8.5px; font-weight: 700; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; color: #fff; backdrop-filter: blur(4px); }
+.source-ribbon { position: absolute; inset-inline: 0; inset-block-end: 0; display: flex; align-items: center; justify-content: center; gap: 1.5px; padding: 1.5px 1px 2px; font-size: 7.5px; font-weight: 700; line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; color: #fff; backdrop-filter: blur(4px); }
 .source-ribbon[data-source='store'] { background: color-mix(in srgb, var(--accent) 88%, #07111e); }
 .source-ribbon[data-source='local'] { background: color-mix(in srgb, var(--warn) 92%, #1f1000); }
-.source-glyph { inline-size: 9px; block-size: 9px; flex: none; }
-.source-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source-glyph { inline-size: 7.5px; block-size: 7.5px; flex: none; }
+.source-text { white-space: nowrap; }
 </style>
