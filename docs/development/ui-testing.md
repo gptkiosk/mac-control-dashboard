@@ -16,6 +16,22 @@ Screenshots are task-local `compact-template-selects-*-2026-11-02.png`.
 No API, provider, prompt or runtime policy change; prompt-size impact is zero.
 Paired source/tests/builds and signed release/installation are separate gates.
 
+## New project wizard preview (2026-11-30)
+
+Branch `feat/new-project-dialog-clarity`, based on fetched main. From `apps/web`
+with Node 22, run `npm run dev -- --config vite.fixtures.config.ts` and open
+`http://127.0.0.1:5193/tests/fixtures/new-project.html`; stop only its
+foreground process with Ctrl-C. The entry renders the actual Projects view with
+three synthetic project types and their intake questions. Every write returns
+403 and routes without synthetic data return 404, so nothing is created,
+planned or sent; the planner picker therefore shows a fixture notice.
+
+Checked: the four steps and their Needs you / ready states, highlighted required
+answers against template-filled settings, setting guidance and ranges, the
+missing-items list on the last step, and Back/Next. Not checked in a browser:
+reference-image staging, light theme and phone width. No API, provider, prompt
+or runtime policy change.
+
 ## 0.6.91 template-store preview (2026-11-02)
 
 Branch `codex/textbook-template-icons`, based on fetched main. From `apps/web`

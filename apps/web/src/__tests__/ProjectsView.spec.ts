@@ -504,3 +504,40 @@ it('shows planning under the project header and brings it into view as soon as S
  expect(document.activeElement).toBe(pane)
  w.unmount()
 })
+
+it('walks a new project as steps, marks only what still needs the person, and says what is left before submitting',async()=>{
+ const {w}=await setup()
+ await w.findAll('button').find(b=>b.text()==='+ New project')!.trigger('click')
+ const {DOMWrapper}=await import('@vue/test-utils');const modal=new DOMWrapper(document.querySelector('[role=dialog]')!)
+ const step=(id:string)=>modal.get(`[data-testid=new-step-${id}]`)
+ expect(step('basics').classes()).toContain('needs');expect(step('basics').attributes('aria-current')).toBe('step')
+ expect(step('options').classes()).not.toContain('needs');expect(step('options').text()).toContain('Defaults set')   // defaults can be passed with Next
+ expect(modal.find('[data-testid=new-step-template]').exists()).toBe(false)                                           // no template chosen, no template step
+ await modal.get('input[data-autofocus]').setValue('Stepped project');await modal.get('textarea').setValue('A reviewed brief')
+ expect(step('basics').classes()).not.toContain('needs')
+ await modal.get('[data-testid=new-next]').trigger('click');expect(step('options').attributes('aria-current')).toBe('step')
+ await modal.get('[data-testid=new-next]').trigger('click');expect(step('submit').attributes('aria-current')).toBe('step')
+ expect(modal.find('[data-testid=new-next]').exists()).toBe(false)
+ const submit=modal.findAll('button').find(b=>b.text()==='Submit to Hermes')!
+ expect(modal.get('[data-testid=new-missing]').text()).toContain('Your approval to start planning');expect(submit.attributes('disabled')).toBeDefined()
+ await modal.get('input[type=checkbox]:not([data-testid])').setValue(true)
+ expect(modal.find('[data-testid=new-missing]').exists()).toBe(false);expect(submit.attributes('disabled')).toBeUndefined()
+ await modal.get('[data-testid=new-back]').trigger('click');expect(step('options').attributes('aria-current')).toBe('step')
+ w.unmount()
+})
+
+it('asks before Escape discards a started new project, and closes an untouched one at once',async()=>{
+ const {w}=await setup()
+ const open=async()=>{await w.findAll('button').find(b=>b.text()==='+ New project')!.trigger('click')}
+ const escape=async()=>{document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await flushPromises()}
+ const confirm=vi.fn(()=>false);vi.stubGlobal('confirm',confirm)
+ await open();await escape()
+ expect(confirm).not.toHaveBeenCalled();expect(document.querySelector('[role=dialog]')).toBeNull()
+ await open()
+ const {DOMWrapper}=await import('@vue/test-utils');await new DOMWrapper(document.querySelector('[role=dialog]')!).get('input[data-autofocus]').setValue('Half written')
+ await escape()
+ expect(confirm).toHaveBeenCalledTimes(1);expect(document.querySelector('[role=dialog]')).not.toBeNull()       // declined: the form stays
+ confirm.mockReturnValue(true);await escape()
+ expect(document.querySelector('[role=dialog]')).toBeNull()
+ w.unmount()
+})

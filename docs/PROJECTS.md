@@ -5,7 +5,11 @@ uses no model tokens. Live work starts only from a reviewed planning/submission 
 
 ## From brief to work
 
-1. Create a project, choose an allowlisted working directory, and write its goal,
+1. Create a project. **New project** is a short set of steps: Basics (name, type and
+   what you want), Template details, Extras and options, then Approve and submit. A step
+   marked **Needs you** has something only you can give; the rest is already filled by the
+   template or a default and can be passed with **Next**. The last step lists anything still
+   missing. Choose an allowlisted working directory, and write its goal,
    constraints and exclusions. Set **Story assignment preference** from Economy / OpenClaw
    first through Balanced to Capability / Claude & Codex first. The initial default is centered
    at Balanced (50/100). Save changes as a new revision.

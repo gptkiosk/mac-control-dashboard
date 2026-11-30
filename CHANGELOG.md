@@ -10,6 +10,23 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+### Changed
+- **New project** is now a short step-by-step form: Basics, Template details,
+  Extras and options, then Approve and submit. Each step shows whether it needs
+  you. Answers and settings a template already fills in are shown for editing
+  but can be passed with Next; only what you still have to give is highlighted.
+- Template settings show the template's own guidance and the allowed range, and
+  required fields are marked the same way throughout the form.
+- The submit step lists what is still missing, with links to the step that
+  needs it, instead of reporting it after a failed click. Submit stays disabled
+  until that list is empty.
+- Staged reference images are listed and can be removed before submitting, and
+  the planning options show their current values in one line.
+
+### Fixed
+- Pressing Escape or clicking outside **New project** no longer discards a form
+  you have started without asking. Cancel still closes it at once.
+
 ## [0.6.94] - 2026-11-30
 
 ### Changed
