@@ -146,13 +146,14 @@ def for_feature(s, settings, feature, project=None, draft=_SAVED):
     project policy (policies())."""
     if feature not in rp.FEATURES:
         raise rp.PolicyError('Unknown feature.')
+    import route_reliability
     managed, error, app, saved, project_policy = policies(s, settings, project, draft)
     coordinator = rp.coordinator_runtime(settings) if feature == 'coordinator' else None
     allowed, hidden = [], []
     for route in catalog(s, settings, _named_providers(managed, app, project_policy)):
         # The policy reason first: "not installed" only matters for a route the policy would allow.
         why = error or rp.reason(route, managed, app, project_policy, feature, coordinator) or (
-            None if route['ready'] else 'Not installed: install it in Agent tools')
+            None if route['ready'] else 'Not installed: install it in Agent tools') or route_reliability.withdrawn_free(s, route['runtime'], route['model'])
         (hidden if why else allowed).append({**route, **({'hidden_because': why} if why else {})})
     allowed.sort(key=lambda r: rp.cost_rank(r['cost_class']))   # stable: membership, free, then paid API last
     default, default_note, source = None, None, None

@@ -65,7 +65,10 @@ starts a new planning pipeline after its coordination review. If coordination, p
 plan review fails, times out or is interrupted, MCD automatically retries that read-only
 planning step on the next configured, approved route that has not already been tried. Routes
 outside the route policy are excluded, and paid API is tried last. If all
-eligible routes fail, the project and brief remain available to edit and retry. Recovery
+eligible routes fail, the project and brief remain available to edit and retry. The planning
+card then lists what each route that ran answered, for example a provider's rate limit. A
+free model whose provider answers that it is no longer free is not tried again for two
+weeks; choose another Coordinator model in Settings if yours was withdrawn. Recovery
 never starts story execution or authorizes publication.
 
 ## Story assignment preference

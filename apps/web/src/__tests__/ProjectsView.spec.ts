@@ -614,3 +614,31 @@ it('does not mark stories as needing details once the plan is approved and locke
  expect(w.find('[data-testid=story-gaps]').exists()).toBe(false);expect(w.findAll('[data-testid=node-gap]')).toHaveLength(0)
  w.unmount()
 })
+
+it('adds reference images across several picks instead of replacing them, names what it left out, and uploads them all',async()=>{
+ const {w}=await setup()
+ await w.findAll('button').find(b=>b.text()==='+ New project')!.trigger('click')
+ const {DOMWrapper}=await import('@vue/test-utils');const modal=new DOMWrapper(document.querySelector('[role=dialog]')!)
+ const input=modal.get('[data-testid=new-reference-file]')
+ const pick=async(...files:File[])=>{Object.defineProperty(input.element,'files',{value:files,configurable:true});await input.trigger('change')}
+ const image=(name:string,size=10)=>new File([new Uint8Array(size)],name,{type:'image/png'})
+ expect(modal.get('[data-testid=new-reference-choose]').text()).toBe('Choose images')
+ await pick(image('desk.png'))
+ await pick(image('wide.png',20),image('desk.png'),new File(['x'],'notes.txt',{type:'text/plain'}))       // a second pick adds to the first
+ expect(modal.get('[data-testid=new-references]').findAll('li').map(li=>li.get('span').text().split(' · ')[0])).toEqual(['desk.png','wide.png'])
+ expect(modal.get('[data-testid=new-reference-note]').text()).toBe('Not added: desk.png (already added); notes.txt (not a PNG, JPEG, WebP or GIF)')
+ expect(modal.get('[data-testid=new-reference-choose]').text()).toBe('Add more images')
+ await modal.get('[aria-label="Remove desk.png"]').trigger('click')
+ expect(modal.find('[data-testid=new-reference-note]').exists()).toBe(false)
+ await pick(image('desk.png'))                                                                            // a removed file can be picked again
+ expect(modal.get('[data-testid=new-references]').findAll('li').map(li=>li.get('span').text().split(' · ')[0])).toEqual(['wide.png','desk.png'])
+ const inner=globalThis.fetch;const uploaded:string[]=[]
+ vi.stubGlobal('fetch',(url:string,init?:RequestInit)=>{
+  if(String(url).startsWith('/api/media/references')&&init?.method==='POST'){uploaded.push(new URLSearchParams(String(url).split('?')[1]).get('name')!);return inner('/api/projects' as never)}   // any OK answer
+  return inner(url as never,init)
+ })
+ await modal.get('input[data-autofocus]').setValue('With references');await modal.get('textarea').setValue('A brief')
+ await modal.findAll('button').find(b=>b.text()==='Save draft')!.trigger('click');await flushPromises()
+ expect(uploaded).toEqual(['wide.png','desk.png'])
+ w.unmount()
+})

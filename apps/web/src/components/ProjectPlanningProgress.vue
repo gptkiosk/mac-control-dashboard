@@ -23,7 +23,7 @@ const current = computed(() => stages.value.findIndex(stage => stage.key === pro
 const task = computed(() => props.project.tasks.find(task => task.card_id === props.project.pipeline?.card_id))
 // Queued retries can still have a prior failed run attached. The current card state wins.
 const activity = computed(() => {
-  if (failed.value) return 'Needs attention'
+  if (failed.value) return props.project.error ? 'The reason is below. Your brief is kept.' : 'Needs attention'
   if (ready.value) return 'Ready for your review'
   if (task.value?.column === 'queued') return 'Queued'
   if (task.value?.run_stage === 'awaiting_approval') return 'Waiting for approval'
@@ -46,6 +46,7 @@ const route = computed(() => task.value?.agent ? `${agentLabel(task.value.agent)
       <span v-else class="state-mark" aria-hidden="true">{{ ready ? '✓' : '!' }}</span>
       <div><h2 id="planning-progress-title">{{ title }}</h2><p v-if="!ready && !failed" class="current-step"><strong>{{ stepTitle }}</strong> · {{ activity }}</p><p v-else>{{ activity }}</p></div>
     </div>
+    <p v-if="failed && project.error" class="notice-warn failure" role="alert" data-testid="planning-error">{{ project.error }}</p>
     <progress v-if="working" :aria-label="dispatching ? 'Preparing project tasks' : 'Project planning in progress'" />
     <ol class="stages" aria-label="Planning steps">
       <li v-for="(stage, i) in stages" :key="stage.key" :class="{ current: !ready && !dispatching && current === i, finished: ready || dispatching || current > i }" :aria-current="!ready && !dispatching && current === i ? 'step' : undefined">
@@ -66,6 +67,7 @@ const route = computed(() => task.value?.agent ? `${agentLabel(task.value.agent)
 .planning-progress { margin-top: var(--gap); border: 1px solid var(--accent); background: var(--agent-glass); min-width: 0; overflow-wrap: anywhere; }
 .progress-heading { display: flex; align-items: center; gap: var(--gap); }
 h2 { font-size: var(--font-size-lg); margin: 0; }
+.failure { margin: var(--gap) 0 0; }
 p { margin: var(--gap-xs) 0 0; }
 .spinner, .state-mark { flex: 0 0 1.6rem; width: 1.6rem; height: 1.6rem; color: var(--accent); }
 .spinner { border: 3px solid var(--accent-soft); border-top-color: var(--accent); border-right-color: var(--accent); border-radius: 50%; animation: planning-spin 1s linear infinite; }
