@@ -21,6 +21,12 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 - Reference images and planning options on the Extras step are grouped in their
   own blocks.
 
+### Fixed
+- Reference images in **New project** can be added in more than one go. Picking
+  files again used to replace the earlier selection. There is now a **Choose
+  images** button and a drop area, each pick adds to the list, and a repeat, a
+  non-image or an oversized image is named and left out.
+
 ## [0.6.95] - 2026-11-30
 
 ### Changed
