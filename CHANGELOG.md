@@ -10,6 +10,8 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+## [0.6.95] - 2026-11-30
+
 ### Changed
 - **New project** is now a short step-by-step form: Basics, Template details,
   Extras and options, then Approve and submit. Each step shows whether it needs
@@ -1613,6 +1615,7 @@ Before versioned releases the work was grouped into phases. These notes describe
 [0.6.71]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.70...v0.6.71
 [0.6.70]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.69...v0.6.70
 
+[0.6.95]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.94...v0.6.95
 [0.6.94]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.93...v0.6.94
 [0.6.93]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.92...v0.6.93
 [0.6.92]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.91...v0.6.92
