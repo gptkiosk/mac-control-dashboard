@@ -10,6 +10,13 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+## [0.6.93] - 2026-11-30
+
+### Added
+- **Google Antigravity CLI (`agy`) & Google AI Pro subscription.** Added `agy` as a subscription-billed coding agent across tasks, chat, project story pipelines, fallback routes, route policy, Setup checks, and Agent tools (pinned `1.5.20` official Google Cloud Storage archives with SHA-256 verification for `darwin-arm64` and `linux-arm64`, `agy --version` health check, and live-verified `stream-json` parsing in `--sandbox` mode).
+- **Bundled pack reference images (`references/`).** Pipeline packs can now include up to 12 reference images (PNG, JPEG, WebP, or GIF, up to 2 MB each, magic-byte verified) that automatically seed into `<project>/media/references/` when a project is created with that template.
+- **Newsletter store icon & Store/Local icon badges.** Added a store icon and Publishing category for `newsletter-issue`, upgraded custom template fallback tiles to a store-style gradient, and added a visual `Store` vs `Local` ribbon badge across every template icon in the Template store.
+
 ## [0.6.92] - 2026-11-17
 
 ### Changed
