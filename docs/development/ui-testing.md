@@ -16,6 +16,19 @@ Screenshots are task-local `compact-template-selects-*-2026-11-02.png`.
 No API, provider, prompt or runtime policy change; prompt-size impact is zero.
 Paired source/tests/builds and signed release/installation are separate gates.
 
+## New project step styling preview (2026-11-30)
+
+Branch `feat/wizard-polish`, based on fetched main (0.6.95). Same fixture and
+start/stop steps as the New project wizard preview below
+(`tests/fixtures/new-project.html`); its serial-episode type now carries choice,
+number and text settings like a real template.
+
+Checked: the themed project type dropdown open with its options and note, the
+Template details step in dark theme (answers block, settings grid, range tags,
+themed choice dropdowns closed), and the Extras step in light theme, all at
+760px. Not checked in a browser: a choice dropdown open inside the settings
+block, phone width, and the Approve step after this change.
+
 ## Project path and review steps preview (2026-11-30)
 
 Branch `feat/project-path-wizard`, stacked on `feat/new-project-dialog-clarity`.

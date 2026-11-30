@@ -10,6 +10,17 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+### Changed
+- The **New project** steps are tidier. Template details is split into **Your
+  answers** and **Template settings**, each setting shows its purpose above the
+  control and its allowed range as a small tag, and short number settings sit
+  side by side. Step introductions are one line each.
+- Choice settings and the project type picker use the dashboard's own dropdown
+  instead of the browser's, so they match the theme and show a type's
+  "Local, unvetted" note under its name.
+- Reference images and planning options on the Extras step are grouped in their
+  own blocks.
+
 ## [0.6.95] - 2026-11-30
 
 ### Changed

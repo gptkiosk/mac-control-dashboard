@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { getJson, postJson } from '@/lib/api'
+import AppSelect from '@/components/AppSelect.vue'
 interface Need { kind: string; id: string; status: string; detail: string; link: string }
 interface PType { id: string; label: string; summary: string; failure_points: string[]; human_signoffs: string[]; visual_checks: string; needs?: Need[]; local?: boolean }
 const props = defineProps<{ modelValue: string | null | undefined; text: string; disabled?: boolean; required?: boolean; concise?: boolean }>()
@@ -24,10 +25,10 @@ const label = (id: string | null) => types.value.find(t => t.id === id)?.label ?
 <template>
   <div v-if="types.length" class="type-picker">
     <label>Project type<template v-if="required"> (required)</template>
-      <select class="input" :value="modelValue || ''" :disabled="disabled" :required="required" aria-label="Project type" @change="emit('update:modelValue', ($event.target as HTMLSelectElement).value || null)">
+      <AppSelect :model-value="modelValue || ''" :disabled="disabled" :required="required" aria-label="Project type" :placeholder="required ? 'Choose a project type…' : 'General (no template)'" @update:model-value="emit('update:modelValue', String($event) || null)">
         <option value="">{{ required ? 'Choose a project type…' : 'General (no template)' }}</option>
         <option v-for="t in types" :key="t.id" :value="t.id">{{ t.label }}{{ t.local ? ' · Local, unvetted' : '' }}</option>
-      </select>
+      </AppSelect>
     </label>
     <p v-if="suggested && !modelValue" class="small" role="status">
       This looks like a <strong>{{ label(suggested) }}</strong>.

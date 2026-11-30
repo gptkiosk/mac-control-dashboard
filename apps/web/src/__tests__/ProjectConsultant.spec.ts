@@ -93,7 +93,8 @@ it('asks for the project type before starting, with Other for what does not fit,
  const f=stubFetch((url)=> url==='/api/project-types'?{body:{types:typeList}}: url==='/api/chat/threads'?{body:{id:12}}: url==='/api/chat/threads/12'?{body:{title:'Project consultant: Goal',working_dir:'/workspace',busy:false,messages:[{role:'assistant',status:'done',text:'Goal\nPhases\nStories\nDefinitions of done'}]}}: url.startsWith('/api/projects/consultant-context')?{body:{text:'The operator chose the project type Other.'}}:{body:{id:1}})
  const w=mount(ProjectConsultant,{...options})
  await w.get('button').trigger('click');await flushPromises()
- const select=w.get('select[aria-label="Project type"]')
+ expect(w.find('[role=combobox][aria-label="Project type"]').exists()).toBe(true)   // the themed dropdown carries the name; its native select holds the options
+ const select=w.get('.type-picker select')
  const labels=select.findAll('option').map(o=>o.text())
  expect(labels[0]).toBe('Choose a project type…');expect(labels).toContain('Other (does not exactly fit)')
  await w.findAll('input')[0]!.setValue('Goal');await w.get('textarea').setValue('Something unusual');await w.get('form').trigger('submit');await flushPromises()
