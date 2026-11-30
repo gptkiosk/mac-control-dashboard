@@ -143,6 +143,13 @@ class ToolsConfig:
         return self.root / "tmp"
 
     @property
+    def runtime(self) -> Path:
+        """XDG_RUNTIME_DIR for installers. pnpm 12 keeps its store operation locks in
+        $XDG_RUNTIME_DIR/pnpm-store-operation-locks-<uid>, or in /tmp (never TMPDIR) without it, and the macOS
+        installer profile refuses writes to /tmp. Working space: removed with the rest of tmp after each operation."""
+        return self.tmp / "runtime"
+
+    @property
     def sandbox(self) -> Path:
         return self.root / "sandbox"
 
@@ -1370,6 +1377,7 @@ def child_env(cfg: ToolsConfig, home: Path, *, hermes: bool = False, node: bool 
     """What an installer or a tool check is allowed to see: nothing from the service, no keys, no tokens."""
     path = [*([str(cfg.comp_dir("node") / "current" / "bin")] if node else []), *SYSTEM_PATH[:4]]
     env = {"PATH": os.pathsep.join(path), "HOME": str(home), "LC_ALL": "C" if sys.platform == "darwin" else "C.UTF-8", "TMPDIR": str(cfg.tmp),
+           "XDG_RUNTIME_DIR": str(cfg.runtime),
            "npm_config_cache": str(cfg.cache / "npm"), "npm_config_registry": "https://registry.npmjs.org/",
            "npm_config_update_notifier": "false", "npm_config_audit": "false", "npm_config_fund": "false",
            "UV_CACHE_DIR": str(cfg.cache / "uv"), "UV_NO_CONFIG": "1", "GIT_TERMINAL_PROMPT": "0",
@@ -1409,8 +1417,25 @@ class Log:
             self.fd = None
 
 
+# The line that names the failure is often far above the last lines an installer prints (Hermes ends with tips).
+ERROR_LINE = re.compile(r"^\s*(?:Error:|error:|fatal:|npm (?:ERR!|error)\b)|\bERR_[A-Z0-9]+(?:_[A-Z0-9]+)+\b")
+ERROR_CONTEXT_LINES, FIRST_ERROR_CHARS, TAIL_LINES = 5, 220, 12
+FIRST_ERROR, OUTPUT_GAP = "first error: ", "\n[...]\n"
+
+
+def clip_output(text: str, limit: int) -> str:
+    """The end of a command's output within `limit` characters, keeping the first error ahead of it when there is one."""
+    head, gap, rest = text.partition(OUTPUT_GAP)
+    if not (gap and head.startswith(FIRST_ERROR)):
+        return text[-limit:]
+    head = head[:max(0, limit - len(gap))]
+    room = limit - len(head) - len(gap)
+    return head + (gap + rest[-room:] if room > 0 else "")
+
+
 def run_command(argv: list[str], cwd: Path, env: dict, timeout: int, log: Log, label: str) -> tuple[int, str]:
-    """Run one command to completion, streaming its output to the log. Returns (exit code, last output)."""
+    """Run one command to completion, streaming its output to the log. Returns (exit code, last output); when the
+    first error line scrolled out of the last output, it and the lines under it are put in front (see clip_output)."""
     log.line(f"$ {' '.join(argv)}   [{label}]")
     try:
         proc = subprocess.Popen(argv, cwd=str(cwd), env=env, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -1418,6 +1443,8 @@ def run_command(argv: list[str], cwd: Path, env: dict, timeout: int, log: Log, l
     except OSError as exc:
         return 127, f"could not start {argv[0]} ({type(exc).__name__})"
     tail: list[str] = []
+    first: list[str] = []
+    seen = {"lines": 0, "error_at": 0}
 
     def pump():
         for raw in iter(proc.stdout.readline, b""):
@@ -1425,6 +1452,11 @@ def run_command(argv: list[str], cwd: Path, env: dict, timeout: int, log: Log, l
             log.line(f"  {line}")
             tail.append(line)
             del tail[:-40]
+            seen["lines"] += 1
+            if not seen["error_at"] and ERROR_LINE.search(line):
+                seen["error_at"] = seen["lines"]
+            if seen["error_at"] and seen["lines"] - seen["error_at"] < ERROR_CONTEXT_LINES and line.strip():
+                first.append(" ".join(line.split()))
 
     reader = threading.Thread(target=pump, daemon=True)
     reader.start()
@@ -1440,7 +1472,10 @@ def run_command(argv: list[str], cwd: Path, env: dict, timeout: int, log: Log, l
         log.line(f"  timed out after {timeout}s")
         return 124, f"timed out after {timeout} seconds"
     reader.join(10)
-    return proc.returncode, "\n".join(tail[-12:])[-1500:]
+    last = "\n".join(tail[-TAIL_LINES:])[-1500:]
+    if proc.returncode != 0 and seen["error_at"] and seen["error_at"] <= seen["lines"] - TAIL_LINES:
+        return proc.returncode, FIRST_ERROR + " | ".join(first)[:FIRST_ERROR_CHARS] + OUTPUT_GAP + last
+    return proc.returncode, last
 
 
 @dataclass
@@ -1653,6 +1688,9 @@ class Executor:
     def start(self) -> None:
         os.makedirs(self.work, mode=0o700, exist_ok=False)
         os.makedirs(self.sand, mode=0o700, exist_ok=False)
+        # pnpm uses XDG_RUNTIME_DIR only if it exists, is ours and is closed to others; otherwise it goes back to /tmp.
+        check_private_dir(self.cfg.runtime, create=True)
+        os.chmod(self.cfg.runtime, 0o700)
 
     def cleanup(self) -> None:
         """Downloads, sandbox homes and package caches are working space: gone when the operation ends (the lock is held,
@@ -1744,7 +1782,7 @@ class Executor:
         code, tail = self.ops.run(argv, vdir, env, step["timeout"], self.log, step["kind"])
         self.record_external(cid, comp, before)
         if code != 0:
-            raise ToolError(f"{' '.join(step['argv'][:3])[:80]} failed (exit {code}): {tail[-400:]}")
+            raise ToolError(f"{' '.join(step['argv'][:3])[:80]} failed (exit {code}): {clip_output(tail, 400)}")
 
     def _check_argv(self, step, vdir: Path) -> list[str]:
         comp = self.catalog.component(step["c"])
