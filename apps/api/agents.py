@@ -532,13 +532,13 @@ REGISTRY: dict[str, AgentSpec] = {
     ),
     "hermes": AgentSpec(
         "hermes", "Hermes", "manager", "hermes_path", build_hermes, HermesParser,
-        enforces_mode=False, free_models=("thinkingmachines/inkling:free", "google/gemma-4-31b-it:free"),
+        enforces_mode=False, free_models=("google/gemma-4-31b-it:free",),
         notes="Management agent. Uses its own tool policy; Read/Edit is advisory.",
     ),
     "openclaw": AgentSpec(
         "openclaw", "OpenClaw", "worker", "openclaw_path", build_openclaw, OpenClawParser,
         enforces_mode=False, preassigned_session=True,
-        free_models=("openrouter/thinkingmachines/inkling:free", "openrouter/google/gemma-4-31b-it:free"),
+        free_models=("openrouter/google/gemma-4-31b-it:free",),
         notes="Runs one turn via the OpenClaw gateway (default agent mm-main). Replies are never delivered to a channel.",
     ),
 }

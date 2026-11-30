@@ -620,7 +620,7 @@ function planLabel() { return draft.value.planner_agent && draft.value.planner_a
         <p v-if="conflict" class="notice-warn" role="alert">A newer revision arrived. Your local edits are preserved. <button class="btn" @click="discardEdits">Discard edits & reload</button></p>
         <aside v-if="project.bootstrap && project.state === 'review'" class="card" role="status"><strong>Setup plan ready</strong><p class="muted small">Review the built-in stories, then choose Review &amp; submit. Hermes will check each selected platform; human prerequisites have direct app links.</p></aside>
         <RouteRecoveryNotice :info="project.route_reliability" :failed="project.state === 'planning_failed' || project.state === 'dispatch_failed'" />
-        <p v-if="project.error" class="notice-warn" role="status">{{ project.error }}</p>
+        <p v-if="project.error && project.state !== 'planning_failed'" class="notice-warn" role="status">{{ project.error }}</p>
         <section v-if="project.state === 'paused' && repairableTasks.length" class="notice-warn" role="status"><strong>{{ repairableTasks.length }} read-only {{ repairableTasks.length === 1 ? 'story reports' : 'stories report' }} unfinished execution.</strong> Its result is retained as evidence and has not been accepted. <button class="btn" :disabled="busy" @click="showRepair(repairableTasks[0]!)">Repair first assignment…</button></section>
 
         <ProjectTotals v-if="project.totals && ['active','paused','complete'].includes(project.state)" :totals="project.totals" :complete="project.state === 'complete'" />

@@ -235,3 +235,43 @@ def test_invalid_work_label_repairs_only_that_field_then_returns_to_normal_revie
         assert json.loads(p.pipeline)['step']=='return' and 'field_repair' not in json.loads(p.pipeline)
         assert card.body==original_body
         assert not list(s.scalars(select(ProjectTask).where(ProjectTask.project_id==p.id,ProjectTask.role=='story')))
+
+
+WITHDRAWN = 'HTTP 404: This model is unavailable for free. The paid version is available now - use this slug instead: vendor/gone'
+
+
+def test_a_free_model_the_provider_withdrew_is_not_tried_again_and_the_reason_is_shown(app):
+    import route_catalog
+    c, sessions, settings, workspace = app
+    p = project(c, workspace)
+    assert c.post(f"/api/projects/{p['id']}/plan", json={'revision': 1, 'approve_coordination': True}).status_code == 200
+    with sessions() as s:
+        card = s.get(Card, json.loads(s.get(Project, p['id']).pipeline)['card_id'])
+        assert recovery.withdrawn_free(s, 'hermes', 'vendor/gone:free') is None                        # no evidence yet
+        run(s, card, stage='failed', error=WITHDRAWN, model='vendor/gone:free'); s.commit()
+        assert recovery.withdrawn_free(s, 'hermes', 'vendor/gone:free') == 'The provider no longer offers this model for free'
+        assert recovery.withdrawn_free(s, 'hermes', 'vendor/gone') is None                             # the paid model is a different route
+        assert recovery.withdrawn_free(s, 'hermes', 'vendor/gone:free', now=int(time.time()) + recovery.WITHDRAWN_WINDOW_S + 60) is None   # old evidence expires
+        row = s.get(Project, p['id'])
+        assert not projects._planning_route_allowed(s, settings, {'agent': 'hermes', 'model': 'vendor/gone:free'}, row)
+        # The Coordinator's own configured model was withdrawn: planning moves to another allowed route instead of failing on it again.
+        moved = projects.policy_coordinator(s, settings, row, {'agent': 'hermes', 'model': 'vendor/gone:free'})
+        assert moved['agent'] == 'hermes' and moved['model'] != 'vendor/gone:free'
+        run(s, card, stage='failed', error='HTTP 429: Provider returned error', model='vendor/gone:free'); s.commit()
+        assert recovery.withdrawn_free(s, 'hermes', 'vendor/gone:free') is None                        # a later run that does not say so clears it
+        assert all(r['hidden_because'] != 'The provider no longer offers this model for free' for r in route_catalog.for_feature(s, settings, 'coordinator', row)['hidden'])
+
+
+def test_a_failed_plan_says_what_each_route_answered(app):
+    c, sessions, settings, workspace = app
+    p = project(c, workspace)
+    assert c.post(f"/api/projects/{p['id']}/plan", json={'revision': 1, 'approve_coordination': True}).status_code == 200
+    with sessions() as s:
+        row = s.get(Project, p['id']); pipe = json.loads(row.pipeline); card = s.get(Card, pipe['card_id'])
+        run(s, card, stage='failed', error=WITHDRAWN, model='vendor/gone:free')
+        run(s, card, stage='failed', error='dispatch denied: ROUTE_POLICY: not this one', model='other')   # refused before it started
+        run(s, card, stage='failed', error='HTTP 429: Provider returned error\nsecond line', model='vendor/busy:free')
+        detail = projects._planning_failure_detail(s, row, pipe)
+        assert detail == ('\nWhat the routes said:\n- Hermes · vendor/gone:free: ' + WITHDRAWN
+                          + '\n- Hermes · vendor/busy:free: HTTP 429: Provider returned error')
+        assert projects._planning_failure_detail(s, row, {**pipe, 'step': 'dispatch'}) == ''

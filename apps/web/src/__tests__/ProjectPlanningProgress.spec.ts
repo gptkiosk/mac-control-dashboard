@@ -25,3 +25,16 @@ it('says the Coordinator checks the plan when the project names its own planner,
   expect(w.findAll('.stages li')[2]!.text()).toContain('The Coordinator reviews the map before returning it.')
   expect(w.find('[data-ran-on="return"]').exists()).toBe(false)
 })
+
+it('shows why planning failed inside the card, one line per route that answered', () => {
+  const failed = { ...project('auto', 'planning_failed', [task(11, 'coordinate', 'hermes', 'vendor/busy:free')], 'coordinate'),
+    error: 'Planning failed after the available approved routes were tried.\nWhat the routes said:\n- Hermes · vendor/gone:free: HTTP 404: This model is unavailable for free.\n- Hermes · vendor/busy:free: HTTP 429: Provider returned error' } as unknown as Project
+  const w = mount(ProjectPlanningProgress, { props: { coordinator: 'hermes', project: failed }, ...stubs })
+  const reason = w.get('[data-testid=planning-error]')
+  expect(reason.attributes('role')).toBe('alert')
+  expect(reason.text()).toContain('- Hermes · vendor/gone:free: HTTP 404: This model is unavailable for free.')
+  expect(reason.text()).toContain('- Hermes · vendor/busy:free: HTTP 429: Provider returned error')
+  expect(w.text()).toContain('The reason is below. Your brief is kept.')
+  const silent = mount(ProjectPlanningProgress, { props: { coordinator: 'hermes', project: { ...failed, error: null } as unknown as Project }, ...stubs })
+  expect(silent.find('[data-testid=planning-error]').exists()).toBe(false); expect(silent.text()).toContain('Needs attention')
+})

@@ -188,3 +188,24 @@ def validation_summary(exc):
     if isinstance(exc, HTTPException) and isinstance(exc.detail, str):
         return exc.detail[:1800]
     return 'Return one JSON object with the requested fields, field types and story boundaries.'
+
+
+# A provider can withdraw a free model while a configuration still names it. OpenRouter then answers with this wording, and no retry helps.
+WITHDRAWN_MARK = 'unavailable for free'
+WITHDRAWN_WINDOW_S = 14 * 24 * 3600
+
+
+def withdrawn_free(s, agent: str, model: str, now: int | None = None) -> str | None:
+    """Why a free route should not be tried again, or None. True only on evidence from this host: the latest run on the route, within the
+    last two weeks, failed with the provider saying the model is no longer free. A later run that does not say so clears it."""
+    import time
+    from sqlalchemy import select
+    from models import Run
+    if not model or not model.removeprefix('openrouter/').endswith(':free'):
+        return None
+    last = s.scalars(select(Run).where(Run.agent == agent, Run.model_requested == model, Run.ended_at.is_not(None))
+                     .order_by(Run.id.desc()).limit(1)).first()
+    if last is None or last.started_at < int(now if now is not None else time.time()) - WITHDRAWN_WINDOW_S:
+        return None
+    text = f'{last.error or ""} {last.result_text or ""}'
+    return 'The provider no longer offers this model for free' if last.stage == 'failed' and WITHDRAWN_MARK in text else None

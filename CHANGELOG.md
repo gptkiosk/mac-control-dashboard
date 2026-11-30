@@ -21,6 +21,16 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 - Reference images and planning options on the Extras step are grouped in their
   own blocks.
 
+### Fixed
+- Planning no longer keeps failing on a free model its provider has withdrawn.
+  `thinkingmachines/inkling:free` is no longer offered for free and is removed
+  from the built-in free models. When a provider answers that a free model is
+  no longer free, the dashboard stops trying that route for two weeks, moves the
+  Coordinator to another allowed route, and lists the route as hidden with that
+  reason.
+- A failed plan says why on its planning card: one line per route that was
+  tried, with what the provider answered, instead of only "Needs attention".
+
 ## [0.6.95] - 2026-11-30
 
 ### Changed

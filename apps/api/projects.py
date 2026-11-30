@@ -931,6 +931,24 @@ def free_planner_routes(s, settings):
     return routes
 
 
+def _planning_failure_detail(s, p, pipeline):
+    """What each route that was tried for the failed planning step said, newest last, so the project page can show the cause without the run
+    log. One line per route; a route the dispatcher refused before starting is left out, because it never ran."""
+    role = {'coordinate': 'coordinate', 'plan': 'plan', 'return': 'return plan'}.get(pipeline.get('step'))
+    if not role:
+        return ''
+    runs = s.scalars(select(Run).join(ProjectTask, ProjectTask.card_id == Run.card_id).where(
+        ProjectTask.project_id == p.id, ProjectTask.role == role, ProjectTask.revision == p.revision,
+        Run.stage.in_(('failed', 'timeout', 'interrupted'))).order_by(Run.id)).all()
+    lines = {}
+    for run in runs:
+        said = next((line.strip() for line in (run.error or '').splitlines() if line.strip()), '') or ('timed out' if run.stage == 'timeout' else '')
+        if not said or said.startswith('dispatch denied') or run.started_at is None or run.ended_at is None:
+            continue
+        lines[(run.agent, run.model_requested or '')] = f"- {REGISTRY[run.agent].name if run.agent in REGISTRY else run.agent} · {run.model_requested or 'default model'}: {said[:200]}"
+    return ('\nWhat the routes said:\n' + '\n'.join(list(lines.values())[-4:])) if lines else ''
+
+
 def _next_planning_route(s, settings, p, pipeline, step):
     """Next route already approved for this planning stage, including a completed-but-invalid result."""
     role = {'coordinate': 'coordinate', 'plan': 'plan', 'return': 'return plan'}[step]
@@ -987,9 +1005,10 @@ def planning_retry_routes(s, settings, pipeline, step, owner=None):
 
 
 def _planning_route_allowed(s,settings,route,p=None,feature='planner'):
-    """Whether the route policy (managed, app and this project's) allows a planning route."""
-    import route_policy
-    return route_policy.allowed(s,settings,route['agent'],route['model'],feature,p,unknown_ok=True) is None
+    """Whether the route policy (managed, app and this project's) allows a planning route, and the provider still offers it."""
+    import route_policy, route_reliability
+    return (route_policy.allowed(s,settings,route['agent'],route['model'],feature,p,unknown_ok=True) is None
+        and route_reliability.withdrawn_free(s,route['agent'],route['model']) is None)
 
 
 def _paid_last(s,settings,routes):
@@ -1018,7 +1037,9 @@ def policy_coordinator(s,settings,p,delegate):
     chosen=next((x.defaults['coordinator'] for x in (project,app,managed) if x is not None and x.defaults.get('coordinator')),None)
     if chosen and chosen.runtime==delegate['agent'] and route_policy.allowed(s,settings,chosen.runtime,chosen.model,'coordinator',p,unknown_ok=True) is None:
         return {'agent':chosen.runtime,'model':chosen.model}
-    why=route_policy.allowed(s,settings,delegate['agent'],delegate['model'],'coordinator',p,unknown_ok=True)
+    import route_reliability
+    why=(route_policy.allowed(s,settings,delegate['agent'],delegate['model'],'coordinator',p,unknown_ok=True)
+        or route_reliability.withdrawn_free(s,delegate['agent'],delegate['model']))
     if why is None:
         return delegate
     view=route_catalog.for_feature(s,settings,'coordinator',p)
@@ -1655,6 +1676,7 @@ def advance(s,settings):
         if not c or not r or r.stage!='succeeded':
             p.state='planning_failed' if p.state=='planning' else 'dispatch_failed'
             p.error=('Planning failed after the available approved routes were tried. Review the board runs, then retry or revise the planner route; the project and its brief are retained.'
+                +_planning_failure_detail(s,p,pipeline)
                 if p.state=='planning_failed' else 'Planning/dispatch task stopped or failed. Inspect its board run and explicitly retry.')
             continue
         try:
