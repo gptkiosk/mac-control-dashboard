@@ -948,6 +948,95 @@ else:
     assert not outside.exists()
 
 
+# pnpm 12 (Hermes builds its apps with it) locks its store in $XDG_RUNTIME_DIR/pnpm-store-operation-locks-<uid>, and in
+# /tmp without a usable XDG_RUNTIME_DIR; it never uses TMPDIR. This stand-in places a lock by the same rule.
+STORE_LOCK = ('dir="${XDG_RUNTIME_DIR:-/tmp}/$1-$(id -u)"\n'
+              'if mkdir -p -m 700 "$dir" 2>/dev/null && : 2>/dev/null > "$dir/all-stores.lock"; then echo "locked $dir"; exit 0; fi\n'
+              'echo "Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK"; exit 1')
+
+
+def test_installers_get_a_private_runtime_folder_for_lock_files_inside_the_tools_root(cfg, catalog):
+    seen = []
+
+    class Ops(FakeOps):
+        def run(self, argv, cwd, env, timeout, log, label):
+            folder = Path(env["XDG_RUNTIME_DIR"])
+            st = os.lstat(folder)            # pnpm ignores the variable unless the folder is there, ours and private
+            seen.append((label, folder, st.st_uid, st.st_mode & 0o777, os.path.isdir(folder) and not os.path.islink(folder)))
+            return super().run(argv, cwd, env, timeout, log, label)
+
+    run(cfg, catalog, "hermes", "install", ops=Ops(catalog))
+    assert "script" in [label for label, *_ in seen]
+    for label, folder, uid, mode, real in seen:
+        assert folder == cfg.runtime and folder.is_relative_to(cfg.root), (label, folder)
+        assert (uid, mode, real) == (os.geteuid(), 0o700, True), (label, oct(mode))
+    assert not os.listdir(cfg.tmp)                                              # working space, gone afterwards
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="Seatbelt is macOS only")
+def test_a_store_lock_placed_like_pnpm_12_opens_inside_the_mac_installer_restrictions(cfg, tmp_path):
+    """The Hermes 0.23.5 update failed with ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK: the lock went to /tmp, which the
+    installer profile refuses. Real profile, real runner, synthetic lock script."""
+    name = f"mcd-test-store-locks-{os.getpid()}"
+    code = r"""
+import os, sys, pathlib
+sys.path.insert(0, sys.argv[1])
+import tool_install as ti
+cfg = ti.ToolsConfig(root=pathlib.Path(sys.argv[2]), catalog_dir=pathlib.Path(sys.argv[3]), platform_key='darwin-arm64', home=pathlib.Path(sys.argv[4]))
+ti.prepare_layout(cfg)
+ti.check_private_dir(cfg.runtime, create=True)
+tool = cfg.tmp / 'store-lock.sh'
+tool.write_text(sys.argv[5])
+assert ti.harden_process(cfg)
+env = ti.child_env(cfg, cfg.tmp, node=False)
+log = ti.Log(None)
+code, out = ti.run_command(['/bin/sh', str(tool), sys.argv[6]], cfg.tmp, env, 30, log, 'script')
+assert code == 0 and out.startswith('locked ' + str(cfg.runtime)), (code, out)
+assert (cfg.runtime / (sys.argv[6] + '-' + str(os.geteuid())) / 'all-stores.lock').is_file()
+env.pop('XDG_RUNTIME_DIR')                # what installers had before: the lock goes to /tmp and is refused
+code, out = ti.run_command(['/bin/sh', str(tool), sys.argv[6]], cfg.tmp, env, 30, log, 'script')
+assert code == 1 and 'ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK' in out, (code, out)
+"""
+    out = subprocess.run([sys.executable, "-I", "-c", code, str(API), str(cfg.root), str(cfg.catalog_dir), str(cfg.home), STORE_LOCK, name],
+                         capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert not os.path.lexists(f"/tmp/{name}-{os.geteuid()}")
+
+
+def test_a_failed_installer_reports_its_first_error_as_well_as_its_last_lines(cfg, catalog, tmp_path):
+    """Hermes printed the pnpm error, then 150 more lines ending in tips; the dashboard showed only the tips."""
+    tool = tmp_path / "installer.sh"
+    tool.write_text('echo "ok python"\necho "  Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK"\necho\necho "    x installing dependencies"\n'
+                    'echo "    Failed to open the store operation lock at \\"pnpm-store-operation-locks\\":"\n'
+                    'echo "        Operation not permitted (os error 1)"\necho "node-deps: install failed"\n'
+                    'i=0; while [ $i -lt 150 ]; do echo "    at frame $i of a long stack trace or a page of closing tips"; i=$((i+1)); done\n'
+                    'echo "x app products or command publication failed"\nexit 1\n')
+    code, out = ti.run_command(["/bin/sh", str(tool)], tmp_path, {"PATH": "/usr/bin:/bin"}, 30, ti.Log(None), "script")
+    assert code == 1
+    assert out.startswith("first error: Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK | x installing dependencies | Failed to open the store operation lock")
+    assert "Operation not permitted (os error 1)" in out and out.endswith("x app products or command publication failed")
+    short = ti.clip_output(out, 400)
+    assert len(short) <= 400 and short.startswith("first error: Error: ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK")
+    assert "Operation not permitted (os error 1)" in short and short.endswith("x app products or command publication failed")
+    assert len(ti.clip_output(out, 60)) <= 60 and ti.clip_output(out, 60).startswith("first error: Error: ERR_PNPM")
+
+    class Ops(FakeOps):                                                         # the same output through a whole failed install
+        def run(self, argv, cwd, env, timeout, log, label):
+            return (1, out) if label == "script" else super().run(argv, cwd, env, timeout, log, label)
+
+    with pytest.raises(ti.ToolError, match="ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK"):
+        run(cfg, catalog, "hermes", "install", ops=Ops(catalog))
+    detail = ti.load_state(cfg)["last"]["detail"]
+    assert "Operation not permitted (os error 1)" in detail and "publication failed" in detail and len(detail) <= 600
+
+
+def test_command_output_is_unchanged_when_it_succeeds_or_the_error_is_already_in_the_last_lines(tmp_path):
+    env, log = {"PATH": "/usr/bin:/bin"}, ti.Log(None)
+    assert ti.run_command(["/bin/sh", "-c", "echo 'error: only a warning'; seq 1 30"], tmp_path, env, 30, log, "script") == (0, "\n".join(map(str, range(19, 31))))
+    assert ti.run_command(["/bin/sh", "-c", "echo one; echo 'npm error code E404'; exit 3"], tmp_path, env, 30, log, "script") == (3, "one\nnpm error code E404")
+    assert ti.clip_output("a" * 50 + "the end", 7) == "the end"
+
+
 def test_the_engine_never_names_sudo_or_apt_as_something_it_runs():
     source = (API / "tool_install.py").read_text()
     runs = [line for line in source.splitlines() if "ops.run(" in line or "subprocess." in line]

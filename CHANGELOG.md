@@ -10,6 +10,15 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+### Fixed
+- Agent tools: installing or updating Hermes no longer fails on the Mac with
+  `ERR_PNPM_STORE_DIR_OPEN_OPERATION_LOCK`. Hermes builds its apps with pnpm 12, which keeps
+  its store lock files in `/tmp` unless `XDG_RUNTIME_DIR` names a private folder, and the
+  installer restrictions refuse writes to `/tmp`. Installers now get a private runtime folder
+  inside the managed tools folder; the restrictions themselves are unchanged.
+- Agent tools: a failed install or update now reports the installer's first error line
+  together with its last lines, instead of only the last lines.
+
 ## [0.6.95] - 2026-11-30
 
 ### Changed
