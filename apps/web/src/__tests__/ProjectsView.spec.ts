@@ -541,3 +541,29 @@ it('asks before Escape discards a started new project, and closes an untouched o
  expect(document.querySelector('[role=dialog]')).toBeNull()
  w.unmount()
 })
+
+it('shows where a project stands and one next action, with every other action under More',async()=>{
+ const {w}=await setup('review')
+ const path=w.get('[data-testid=project-path]')
+ expect(['brief','plan','review','run','done'].map(id=>path.get(`[data-testid=path-step-${id}]`).attributes('aria-current'))).toEqual([undefined,undefined,'step',undefined,undefined])
+ expect(path.get('[data-testid=path-step-plan]').text()).toContain('Done');expect(path.get('[data-testid=path-step-review]').classes()).toContain('needs')
+ expect(path.get('[data-testid=path-action]').text()).toBe('Review & submit')
+ expect(w.findAll('button').filter(b=>b.text()==='Review & submit')).toHaveLength(1)                    // the next action is not repeated under More
+ const more=w.get('[data-testid=project-more]').findAll('button').map(b=>b.text())
+ expect(more).toContain('Revise plan…');expect(more).toContain('Export context');expect(more).toContain('Close project…')
+ await w.get('.node-editor input').setValue('Renamed story')                                            // an unsaved edit comes first
+ expect(path.get('[data-testid=path-action]').text()).toBe('Save revision');expect(path.text()).toContain('Unsaved edits.')
+ expect(w.findAll('button').filter(b=>b.text()==='Save revision')).toHaveLength(1)
+ w.unmount()
+})
+
+it('points a running project at Stories & runs and a paused one at Resume dispatch',async()=>{
+ const running=await setup('active')
+ const action=running.w.get('[data-testid=path-action]')
+ expect(running.w.get('[data-testid=path-step-run]').attributes('aria-current')).toBe('step');expect(action.text()).toBe('Open Stories & runs')
+ await action.trigger('click');expect(running.w.find('.work-panel').exists()).toBe(true);expect(running.w.find('[data-testid=path-action]').exists()).toBe(false)
+ running.w.unmount()
+ const paused=await setup('paused')
+ expect(paused.w.get('[data-testid=path-action]').text()).toBe('Resume dispatch');expect(paused.w.get('[data-testid=project-path]').text()).toContain('Dispatch is paused.')
+ paused.w.unmount()
+})

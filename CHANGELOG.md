@@ -22,6 +22,14 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
   until that list is empty.
 - Staged reference images are listed and can be removed before submitting, and
   the planning options show their current values in one line.
+- Every project shows where it stands on one line (Brief, Plan, Review and
+  approve, Work runs, Done) with a sentence on what is happening and the single
+  next action as one button. The project's other actions moved from the heading
+  into a **More** menu; **Save revision** stays in the heading.
+- **Review & submit** and the planning request are short steps: Summary, Checks,
+  Stories, Approve (planning has two). It opens on Checks when the standards
+  check fails, lists stories missing a scope or definition of done first, and
+  the last step says what still stops submission. The approvals are unchanged.
 
 ### Fixed
 - Pressing Escape or clicking outside **New project** no longer discards a form

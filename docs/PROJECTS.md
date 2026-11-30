@@ -5,6 +5,11 @@ uses no model tokens. Live work starts only from a reviewed planning/submission 
 
 ## From brief to work
 
+A line of steps at the top of each project shows where it stands: Brief, Plan, Review and
+approve, Work runs, Done. Beside it is one sentence on what is happening and one button for
+the next action, such as **Review & submit** or **Resume dispatch**. Everything else for the
+project (replanning, pausing, exporting, closing, deleting) is under **More** in the heading.
+
 1. Create a project. **New project** is a short set of steps: Basics (name, type and
    what you want), Template details, Extras and options, then Approve and submit. A step
    marked **Needs you** has something only you can give; the rest is already filled by the
@@ -27,7 +32,9 @@ uses no model tokens. Live work starts only from a reviewed planning/submission 
    Read/Edit mode, OpenClaw target and prerequisites. Circular links are refused.
 4. Add ordered **Model route** alternatives where appropriate. They are part of the
    reviewed revision, never generated dynamically from a failure. Choose execution mode.
-5. **Review & submit** first shows the standards check for this plan: what it breaks (an area the
+5. **Review & submit** is four short steps: Summary, Checks, Stories and Approve. A step
+   marked **Needs you** has something to fix or approve; the others can be passed with
+   **Next**. Checks shows the standards check for this plan: what it breaks (an area the
    repository's standards do not list, a risk below an area's minimum, a high-risk story on a
    free-only route), one line per story, with the areas the standards do list shown once. A plan
    that fails it cannot be submitted until you fix the stories or plan again from scratch.
