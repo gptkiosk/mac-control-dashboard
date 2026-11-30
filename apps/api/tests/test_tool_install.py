@@ -361,7 +361,7 @@ def test_an_operation_already_in_progress_blocks_another(cfg, catalog):
 def test_installing_a_npm_tool_installs_node_first_then_the_tool_and_both_run(cfg, catalog):
     ops = FakeOps(catalog)
     out = run(cfg, catalog, "codex", "install", ops=ops)
-    assert out["outcome"] == "done" and "Installed Codex CLI 0.162.1" in out["detail"]
+    assert out["outcome"] == "done" and "Installed Codex CLI 0.172.0" in out["detail"]
     # Node came first and was checked against the publisher's SHASUMS256.txt as well as the catalog hash.
     assert ops.fetched == [catalog.raw["runtimes"]["node"]["archive"]["linux-arm64"]["url"]]
     assert ops.shasums == [catalog.raw["runtimes"]["node"]["archive"]["linux-arm64"]["shasums_url"]]
@@ -370,12 +370,12 @@ def test_installing_a_npm_tool_installs_node_first_then_the_tool_and_both_run(cf
     ci = next(argv for label, argv in ops.ran if label == "npm-ci")
     assert ci[1:] == ["ci", "--ignore-scripts", "--no-audit", "--no-fund", "--no-progress", "--loglevel=error"]
     view = ti.installed_view(cfg, "codex")
-    assert view["installed"] and view["current"]["version"] == "0.162.1" and view["previous"] is None
-    assert ti.installed_view(cfg, "node")["current"]["version"] == "24.22.1"
+    assert view["installed"] and view["current"]["version"] == "0.172.0" and view["previous"] is None
+    assert ti.installed_view(cfg, "node")["current"]["version"] == "24.22.3"
     wrapper = cfg.bin / "codex"
     assert os.access(wrapper, os.X_OK) and ti.WRAPPER_MARK in wrapper.read_text()
-    assert subprocess.run([str(wrapper), "--version"], capture_output=True, text=True).stdout.strip() == "Codex CLI 0.162.1"
-    assert os.readlink(cfg.comp_dir("codex") / "current").startswith("versions/0.162.1-")
+    assert subprocess.run([str(wrapper), "--version"], capture_output=True, text=True).stdout.strip() == "Codex CLI 0.172.0"
+    assert os.readlink(cfg.comp_dir("codex") / "current").startswith("versions/0.172.0-")
     state = ti.load_state(cfg)
     assert state["tx"] is None and state["last"]["outcome"] == "done"
     assert (cfg.state_dir / "history.jsonl").read_text().count("\n") == 1
@@ -448,12 +448,12 @@ def test_install_writes_only_inside_the_tools_root_and_the_named_hermes_folder(c
 
 def test_the_plan_confirmation_shows_exact_versions_commands_disk_and_memory(cfg, catalog):
     p = plan(cfg, catalog, "openclaw", "install", facts(disk_free_mb=15000, mem_total_mb=3880, mem_available_mb=3100))
-    assert (p["tool"], p["action"], p["from"], p["to"]) == ("openclaw", "install", None, "2026.10.6")
-    assert [r["id"] for r in p["runtimes"]] == ["node"] and p["runtimes"][0]["version"] == "24.22.1"
+    assert (p["tool"], p["action"], p["from"], p["to"]) == ("openclaw", "install", None, "2026.11.12")
+    assert [r["id"] for r in p["runtimes"]] == ["node"] and p["runtimes"][0]["version"] == "24.22.3"
     text = "\n".join(p["commands"])
-    assert "download https://nodejs.org/dist/v24.22.1/node-v24.22.1-linux-arm64.tar.xz" in text
+    assert "download https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-arm64.tar.xz" in text
     assert "SHASUMS256.txt" in text and "npm ci --ignore-scripts" in text
-    assert [d["sha256"] for d in p["downloads"]] == ["dbabf7a1cbf947e6059ffad2c27b80041db97dea1e553b62afdee7f13fca336e"]
+    assert [d["sha256"] for d in p["downloads"]] == ["6e51a2ada00f0011cc266f65d98922b403d7ad88f809ca2aa615a5fe1ce6e86c"]
     assert p["disk"] == {"free_mb": 15000, "required_mb": 850, "min_free_mb": 2048, "headroom_mb": 512}
     assert p["memory"]["total_mb"] == 3880 and p["memory"]["available_mb"] == 3100
     assert p["login"]["command"] == "openclaw onboard"
@@ -478,18 +478,18 @@ def test_the_plan_digest_ignores_free_disk_and_memory_but_not_versions_or_source
     a = plan(cfg, catalog, "codex", "install", facts(disk_free_mb=5000, mem_available_mb=2000))["plan_sha256"]
     b = plan(cfg, catalog, "codex", "install", facts(disk_free_mb=9000, mem_available_mb=900))["plan_sha256"]
     assert a == b
-    other = bump(cfg, "codex", "0.163.0")
+    other = bump(cfg, "codex", "0.173.0")
     assert plan(cfg, other, "codex", "install")["plan_sha256"] != a
 
 
 def test_a_plan_the_operator_did_not_confirm_does_not_run(cfg, catalog):
     confirmed = plan(cfg, catalog, "codex", "install")["plan_sha256"]
-    other = bump(cfg, "codex", "0.163.0")
+    other = bump(cfg, "codex", "0.173.0")
     with pytest.raises(ti.ToolError, match="plan changed"):
         run(cfg, other, "codex", "install", expect=confirmed)
     assert not ti.installed_view(cfg, "codex")["installed"]
     run(cfg, other, "codex", "install", expect=plan(cfg, other, "codex", "install")["plan_sha256"])
-    assert ti.installed_view(cfg, "codex")["current"]["version"] == "0.163.0"
+    assert ti.installed_view(cfg, "codex")["current"]["version"] == "0.173.0"
 
 
 # --- failures leave nothing half-installed -----------------------------------------------------
@@ -515,12 +515,12 @@ def test_a_failed_install_cleans_up_and_never_points_current_at_it(cfg, catalog,
 
 def test_a_failed_update_leaves_the_working_version_in_place(cfg, catalog):
     run(cfg, catalog, "codex", "install")
-    newer = bump(cfg, "codex", "0.163.0")
+    newer = bump(cfg, "codex", "0.173.0")
     with pytest.raises(ti.ToolError, match="version check failed"):
         run(cfg, newer, "codex", "update", ops=FakeOps(newer, wrong_version="0.0.1"))
     view = ti.installed_view(cfg, "codex")
-    assert view["current"]["version"] == "0.162.1" and view["previous"] is None
-    assert subprocess.run([str(cfg.bin / "codex"), "--version"], capture_output=True, text=True).stdout.strip() == "Codex CLI 0.162.1"
+    assert view["current"]["version"] == "0.172.0" and view["previous"] is None
+    assert subprocess.run([str(cfg.bin / "codex"), "--version"], capture_output=True, text=True).stdout.strip() == "Codex CLI 0.172.0"
     assert [v["complete"] for v in view["versions"]] == [True]
 
 
@@ -539,7 +539,7 @@ def test_a_killed_helper_is_cleaned_up_by_the_next_call(cfg, catalog):
     (partial / "package.json").write_text("{}")
     state = ti.load_state(cfg)
     state["tx"] = {"id": "dead1", "tool": "codex", "action": "install", "phase": "installing", "partials": [{"c": "codex", "vid": vid}],
-                   "from": None, "to": "0.162.1"}
+                   "from": None, "to": "0.172.0"}
     ti.save_state(cfg, state)
     assert ti.inspect(cfg, catalog, facts())["tx"]["id"] == "dead1"
     run(cfg, catalog, "codex", "install")  # recovers, then installs
@@ -575,52 +575,52 @@ def test_an_existing_copy_elsewhere_is_reported_not_replaced(cfg, catalog):
 def test_update_keeps_the_old_version_for_rollback_and_rollback_is_a_link_flip(cfg, catalog):
     run(cfg, catalog, "codex", "install")
     old_vid = os.readlink(cfg.comp_dir("codex") / "current")
-    newer = bump(cfg, "codex", "0.163.0")
+    newer = bump(cfg, "codex", "0.173.0")
     wrapper_before = (cfg.bin / "codex").read_text()
     out = run(cfg, newer, "codex", "update", ops=FakeOps(newer))
-    assert "0.162.1 to 0.163.0" in out["detail"]
+    assert "0.172.0 to 0.173.0" in out["detail"]
     view = ti.installed_view(cfg, "codex")
-    assert (view["current"]["version"], view["previous"]["version"]) == ("0.163.0", "0.162.1")
+    assert (view["current"]["version"], view["previous"]["version"]) == ("0.173.0", "0.172.0")
     assert (cfg.bin / "codex").read_text() == wrapper_before            # the wrapper never changes
-    assert subprocess.run([str(cfg.bin / "codex"), "--version"], capture_output=True, text=True).stdout.strip() == "Codex CLI 0.163.0"
+    assert subprocess.run([str(cfg.bin / "codex"), "--version"], capture_output=True, text=True).stdout.strip() == "Codex CLI 0.173.0"
     # Rollback runs no installer and no download: it only flips links and checks the version.
     ops = FakeOps(newer)
     out = run(cfg, newer, "codex", "rollback", ops=ops)
     assert ops.fetched == [] and [l for l, _ in ops.ran] == ["check"]
-    assert "back to 0.162.1" in out["detail"]
+    assert "back to 0.172.0" in out["detail"]
     assert os.readlink(cfg.comp_dir("codex") / "current") == old_vid
     view = ti.installed_view(cfg, "codex")
-    assert (view["current"]["version"], view["previous"]["version"]) == ("0.162.1", "0.163.0")
-    assert subprocess.run([str(cfg.bin / "codex"), "--version"], capture_output=True, text=True).stdout.strip() == "Codex CLI 0.162.1"
+    assert (view["current"]["version"], view["previous"]["version"]) == ("0.172.0", "0.173.0")
+    assert subprocess.run([str(cfg.bin / "codex"), "--version"], capture_output=True, text=True).stdout.strip() == "Codex CLI 0.172.0"
     # Rolling forward again reuses the folder that is still there instead of reinstalling it.
     ops = FakeOps(newer)
     run(cfg, newer, "codex", "update", ops=ops)
     assert [l for l, _ in ops.ran] == ["check"] and ops.fetched == []
-    assert ti.installed_view(cfg, "codex")["current"]["version"] == "0.163.0"
+    assert ti.installed_view(cfg, "codex")["current"]["version"] == "0.173.0"
 
 
 def test_only_current_and_previous_are_kept_after_updates(cfg, catalog):
     run(cfg, catalog, "codex", "install")
     cat = catalog
-    for v in ("0.163.0", "0.164.0"):
+    for v in ("0.173.0", "0.174.0"):
         cat = bump(cfg, "codex", v)
         run(cfg, cat, "codex", "update", ops=FakeOps(cat))
     view = ti.installed_view(cfg, "codex")
-    assert [x["version"] for x in view["versions"]] == ["0.163.0", "0.164.0"]
-    assert (view["current"]["version"], view["previous"]["version"]) == ("0.164.0", "0.163.0")
+    assert [x["version"] for x in view["versions"]] == ["0.173.0", "0.174.0"]
+    assert (view["current"]["version"], view["previous"]["version"]) == ("0.174.0", "0.173.0")
 
 
 def test_a_rollback_target_that_fails_its_check_puts_the_current_version_back(cfg, catalog):
     run(cfg, catalog, "codex", "install")
-    newer = bump(cfg, "codex", "0.163.0")
+    newer = bump(cfg, "codex", "0.173.0")
     run(cfg, newer, "codex", "update", ops=FakeOps(newer))
     previous_dir = cfg.comp_dir("codex") / "previous"
     broken = (previous_dir.resolve() / "node_modules" / ".bin" / "codex")
     broken.write_bytes(script("exit 3"))
     with pytest.raises(ti.ToolError, match="failed its check"):
         run(cfg, newer, "codex", "rollback", ops=FakeOps(newer))
-    assert ti.installed_view(cfg, "codex")["current"]["version"] == "0.163.0"
-    assert subprocess.run([str(cfg.bin / "codex"), "--version"], capture_output=True, text=True).stdout.strip() == "Codex CLI 0.163.0"
+    assert ti.installed_view(cfg, "codex")["current"]["version"] == "0.173.0"
+    assert subprocess.run([str(cfg.bin / "codex"), "--version"], capture_output=True, text=True).stdout.strip() == "Codex CLI 0.173.0"
 
 
 def test_remove_deletes_the_program_and_its_wrapper_and_the_orphaned_runtime(cfg, catalog):
@@ -632,7 +632,7 @@ def test_remove_deletes_the_program_and_its_wrapper_and_the_orphaned_runtime(cfg
     assert not (cfg.bin / "codex").exists() and not cfg.comp_dir("codex").exists()
     assert (cfg.bin / "openclaw").exists() and ti.installed_view(cfg, "node")["installed"]
     p = plan(cfg, catalog, "openclaw", "remove")
-    assert p["removes"] == ["Node.js 24.22.1 (nothing else uses it)"]
+    assert p["removes"] == ["Node.js 24.22.3 (nothing else uses it)"]
     out = run(cfg, catalog, "openclaw", "remove")
     assert out["outcome"] == "done"
     assert not ti.installed_view(cfg, "node")["installed"] and not cfg.comp_dir("node").exists()
@@ -700,9 +700,9 @@ def test_inspect_lists_each_tool_with_what_its_buttons_would_do(cfg, catalog):
     refused = ti.inspect(cfg, catalog, facts(pointer_bits=32))
     assert all(t["actions"]["install"] and "32-bit" in t["actions"]["install"][0] for t in refused["tools"])
     run(cfg, catalog, "codex", "install")
-    newer = bump(cfg, "codex", "0.163.0")
+    newer = bump(cfg, "codex", "0.173.0")
     now = ti.inspect(cfg, newer, facts())["tools"][1]
-    assert now["installed_version"] == "0.162.1" and now["pinned_version"] == "0.163.0"
+    assert now["installed_version"] == "0.172.0" and now["pinned_version"] == "0.173.0"
     assert now["actions"]["install"] is None and now["actions"]["update"] == [] and now["actions"]["remove"] == []
     assert now["path"] == str(cfg.bin / "codex")
     assert view["system_packages"]["apt_command"] is None  # everything is present on the fake host
@@ -886,7 +886,7 @@ def test_redirects_may_only_land_on_allowlisted_https_hosts():
 def test_shasums_must_list_the_pinned_hash(cfg, catalog):
     class Liar(FakeOps):
         def fetch_text(self, url):
-            return f"{'0' * 64}  node-v24.22.1-linux-arm64.tar.xz\n"
+            return f"{'0' * 64}  node-v24.22.3-linux-arm64.tar.xz\n"
 
     with pytest.raises(ti.ToolError, match="SHASUMS256.txt does not list the pinned sha256"):
         run(cfg, catalog, "codex", "install", ops=Liar(catalog))
@@ -985,7 +985,7 @@ def test_hermes_installer_home_and_runtime_account_home_are_separate(cfg,catalog
     assert str(cfg.hermes_home/'tools') in wrapper
 
 
-@pytest.mark.parametrize('version,upgrade', [('0.100.0',True),('0.162.1-alpha.1',True),('0.162.1',False),('0.999.0',False)])
+@pytest.mark.parametrize('version,upgrade', [('0.100.0',True),('0.172.0-alpha.1',True),('0.172.0',False),('0.999.0',False)])
 def test_native_install_shows_version_and_only_upgrades_older_tools(cfg,catalog,tmp_path,version,upgrade):
     native=tmp_path/'native-codex'
     native.write_text('#!/bin/sh\nprintf "codex-cli '+version+'\\n"\n')
@@ -1008,7 +1008,7 @@ def test_native_upgrade_uses_managed_receipts_and_leaves_original_intact(cfg,cat
     before=native.read_bytes()
     run(cfg,catalog,'codex','update',host=host)
     row=next(t for t in ti.inspect(cfg,catalog,host)['tools'] if t['id']=='codex')
-    assert row['installation_source']=='managed' and row['installed_version']=='0.162.1'
+    assert row['installation_source']=='managed' and row['installed_version']=='0.172.0'
     run(cfg,catalog,'codex','remove',host=host)
     row=next(t for t in ti.inspect(cfg,catalog,host)['tools'] if t['id']=='codex')
     assert row['installation_source']=='native' and row['installed_version']=='0.100.0'
@@ -1083,16 +1083,16 @@ def test_health_runs_each_installed_tool_and_says_what_to_do_next(cfg, catalog, 
     assert list(rows) == ["codex"]                                   # only installed tools are checked
     row = rows["codex"]
     assert row["ok"] and row["version"] == "0.100.0" and row["source"] == "native"
-    assert any(step.startswith("Upgrade to 0.162.1") for step in row["next"])
+    assert any(step.startswith("Upgrade to 0.172.0") for step in row["next"])
     native.write_text("#!/bin/sh\nexit 3\n")
     ti._NATIVE_VERSIONS.clear()
     broken = ti.health(cfg, catalog, host)
     assert [(r["id"], r["ok"]) for r in broken] == [("codex", False)] and broken[0]["next"][0].startswith("It did not run")
 
 
-def _managed_row(path, version="0.162.1"):
+def _managed_row(path, version="0.172.0"):
     return {"id": "codex", "name": "Codex CLI", "installed": True, "installation_source": "managed", "path": str(path), "installed_version": version,
-            "pinned_version": "0.162.1", "login": {"command": "codex login"}, "login_command": "codex login"}
+            "pinned_version": "0.172.0", "login": {"command": "codex login"}, "login_command": "codex login"}
 
 
 def test_health_shows_the_tools_own_error_line_when_it_cannot_run(cfg, catalog, tmp_path, monkeypatch):
@@ -1107,7 +1107,7 @@ def test_health_shows_the_tools_own_error_line_when_it_cannot_run(cfg, catalog, 
 
 def test_an_older_copy_earlier_on_the_path_is_a_tip_with_the_brew_upgrade_not_a_failure(cfg, catalog, tmp_path, monkeypatch):
     good = tmp_path / "codex"
-    good.write_text('#!/bin/sh\necho "codex-cli 0.162.1"\n')
+    good.write_text('#!/bin/sh\necho "codex-cli 0.172.0"\n')
     good.chmod(0o700)
     monkeypatch.setattr(ti, "inspect", lambda *a, **k: {"tools": [_managed_row(good)]})
     monkeypatch.setattr(ti.shutil, "which", lambda name: "/opt/homebrew/bin/codex")

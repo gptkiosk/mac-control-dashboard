@@ -109,8 +109,8 @@ def test_status_lists_the_tools_with_login_commands_and_no_secrets(api):
 
 def test_plan_shows_versions_commands_disk_memory_and_what_stays_unchanged(api):
     plan = api.post("/api/agent-installs/plan", json={"tool": "hermes", "action": "install"}).json()
-    assert (plan["from"], plan["to"], plan["tool"], plan["action"]) == (None, "0.22.0", "hermes", "install")
-    assert any("--commit e06df9c2eae6901f4c88f464e0ae6e753c0428b8" in c for c in plan["commands"])
+    assert (plan["from"], plan["to"], plan["tool"], plan["action"]) == (None, "0.23.5", "hermes", "install")
+    assert any("--commit a428f5344f777ccafe389c79d5b09384abef1437" in c for c in plan["commands"])
     assert plan["disk"]["free_mb"] == 20 * 1024 and plan["memory"]["total_mb"] == 3880
     assert plan["login"]["command"] == "hermes model"
     assert any("Dispatch" in u for u in plan["unchanged"]) and plan["refusals"] == []
@@ -155,7 +155,7 @@ def test_install_update_rollback_remove_through_the_api_with_fake_installers(api
     assert response.status_code == 202 and ran["outcome"]["outcome"] == "done"
     body = api.get("/api/agent-installs").json()
     codex = next(t for t in body["tools"] if t["id"] == "codex")
-    assert codex["installed"] and codex["installed_version"] == "0.162.1" and codex["path"].endswith("/bin/codex")
+    assert codex["installed"] and codex["installed_version"] == "0.172.0" and codex["path"].endswith("/bin/codex")
     assert codex["actions"]["install"] is None and codex["actions"]["remove"] == [] and body["last"]["outcome"] == "done"
     assert isinstance(body["log"], list)
     _, response, ran = start(api, monkeypatch, "codex", "remove")

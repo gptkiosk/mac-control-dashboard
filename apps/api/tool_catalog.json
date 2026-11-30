@@ -1,6 +1,6 @@
 {
   "schema": "dashboard-tool-catalog/v1",
-  "checked": "2026-10-23",
+  "checked": "2026-11-30",
   "requirements": {
     "platforms": [
       "linux-arm64",
@@ -49,25 +49,25 @@
     "node": {
       "name": "Node.js",
       "installer": "archive",
-      "version": "24.22.1",
+      "version": "24.22.3",
       "size_mb": 230,
       "note": "Shared pinned Node.js runtime for npm tools on Linux arm64 and Apple Silicon Macs.",
       "archive": {
         "linux-arm64": {
-          "url": "https://nodejs.org/dist/v24.22.1/node-v24.22.1-linux-arm64.tar.xz",
-          "sha256": "dbabf7a1cbf947e6059ffad2c27b80041db97dea1e553b62afdee7f13fca336e",
-          "size": 30978868,
+          "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-arm64.tar.xz",
+          "sha256": "6e51a2ada00f0011cc266f65d98922b403d7ad88f809ca2aa615a5fe1ce6e86c",
+          "size": 30991864,
           "format": "tar.xz",
-          "root": "node-v24.22.1-linux-arm64",
-          "shasums_url": "https://nodejs.org/dist/v24.22.1/SHASUMS256.txt"
+          "root": "node-v24.22.3-linux-arm64",
+          "shasums_url": "https://nodejs.org/dist/v24.22.3/SHASUMS256.txt"
         },
         "darwin-arm64": {
-          "url": "https://nodejs.org/dist/v24.22.1/node-v24.22.1-darwin-arm64.tar.gz",
-          "sha256": "89c682593d76cd44233fa53b1563264e7de9cbb189cad169135c5b4fadfbc0a7",
-          "size": 53062778,
+          "url": "https://nodejs.org/dist/v24.22.3/node-v24.22.3-darwin-arm64.tar.gz",
+          "sha256": "ff6e17d4874b76d272212b908cc020d6e815fba5a6c7eaaa06add725840307fd",
+          "size": 53084299,
           "format": "tar.gz",
-          "root": "node-v24.22.1-darwin-arm64",
-          "shasums_url": "https://nodejs.org/dist/v24.22.1/SHASUMS256.txt"
+          "root": "node-v24.22.3-darwin-arm64",
+          "shasums_url": "https://nodejs.org/dist/v24.22.3/SHASUMS256.txt"
         }
       },
       "bins": [],
@@ -76,7 +76,7 @@
           "bin/node",
           "--version"
         ],
-        "expect": "v24.22.1"
+        "expect": "v24.22.3"
       }
     }
   },
@@ -84,12 +84,12 @@
     "claude-code": {
       "name": "Claude Code",
       "installer": "npm-lock",
-      "version": "2.1.299",
+      "version": "2.1.332",
       "package": "@anthropic-ai/claude-code",
       "lock_dir": "tool_locks/claude-code",
       "lock": {
-        "package_json_sha256": "720a1e569ea8af799a56fab2640d1aa315cea2559d1b56eb7a9f8fcfff33f62e",
-        "package_lock_sha256": "1e3b00f81581ded341dc78b651133f25c59584460b2bb4c86765d3f36f096657"
+        "package_json_sha256": "2a9ca64b339b193d20d56f1b56c2101ea2a5638b506652f5beee5d71ea717f9e",
+        "package_lock_sha256": "fc911f360126770f23215c8d2683e03448ca9e7791bdbfd75816fbab07c12977"
       },
       "allow_scripts": [
         {
@@ -114,7 +114,7 @@
           "claude",
           "--version"
         ],
-        "expect": "2.1.299"
+        "expect": "2.1.332"
       },
       "login": {
         "command": "claude auth login",
@@ -131,12 +131,12 @@
     "codex": {
       "name": "Codex CLI",
       "installer": "npm-lock",
-      "version": "0.162.1",
+      "version": "0.172.0",
       "package": "@openai/codex",
       "lock_dir": "tool_locks/codex",
       "lock": {
-        "package_json_sha256": "d1785caa7558dbb39c2531c0e66e8761f3ab650abb16319255ff1f1701ea74eb",
-        "package_lock_sha256": "6721361c23f1adf90397b0fedd789d151698bde54218927f9218fc3a29bd1899"
+        "package_json_sha256": "65903811e78fc3d0c51163435f39d253b30b36fcaa177e3fc532b522f5a3e598",
+        "package_lock_sha256": "18bfe55c85c29cd012364d31a9d78a562d9ac683724fff1f3bd25bc1116f45b5"
       },
       "allow_scripts": [],
       "requires": [
@@ -156,7 +156,7 @@
           "codex",
           "--version"
         ],
-        "expect": "0.162.1"
+        "expect": "0.172.0"
       },
       "login": {
         "command": "codex login --device-auth",
@@ -173,12 +173,12 @@
     "openclaw": {
       "name": "OpenClaw",
       "installer": "npm-lock",
-      "version": "2026.10.6",
+      "version": "2026.11.12",
       "package": "openclaw",
       "lock_dir": "tool_locks/openclaw",
       "lock": {
-        "package_json_sha256": "755720f37447c058ad6eedf21292fc0490e31696cfb295ea5c63d33b2b8a67a4",
-        "package_lock_sha256": "b354c43d7f5344062d20d097ddc4b603dc77c0d51647c679bec2f300e3da23b3"
+        "package_json_sha256": "5bf0b885c7631a52cea0a3ff67bc042bd2b8fe4cbf0646bb7331d09717d76e23",
+        "package_lock_sha256": "c973f6bc6304078ffbeac988b4499036d0d3fcb1ac32e4af8cd9837981930f6d"
       },
       "allow_scripts": [],
       "requires": [
@@ -198,7 +198,7 @@
           "openclaw",
           "--version"
         ],
-        "expect": "2026.10.6"
+        "expect": "2026.11.12"
       },
       "login": {
         "command": "openclaw onboard",
@@ -213,15 +213,15 @@
     "hermes": {
       "name": "Hermes",
       "installer": "pinned-script",
-      "version": "0.22.0",
+      "version": "0.23.5",
       "note": "Hermes's pinned installer downloads and verifies its toolchain against pm/lock.json into an isolated managed installation home. Native account configuration and keys are not read. System packages are optional.",
       "repository": "https://github.com/NousResearch/hermes-agent.git",
-      "tag": "v0.22.0",
-      "commit": "e06df9c2eae6901f4c88f464e0ae6e753c0428b8",
+      "tag": "v0.23.5",
+      "commit": "a428f5344f777ccafe389c79d5b09384abef1437",
       "script": {
-        "url": "https://raw.githubusercontent.com/NousResearch/hermes-agent/e06df9c2eae6901f4c88f464e0ae6e753c0428b8/scripts/install.sh",
-        "sha256": "f4cdb0e20f1aca2c3871a76b962fd4db61510f549cf973759c753ac13349beb5",
-        "size": 56525
+        "url": "https://raw.githubusercontent.com/NousResearch/hermes-agent/a428f5344f777ccafe389c79d5b09384abef1437/scripts/install.sh",
+        "sha256": "c73dad4dcf7c9ecadb98578e28cc763d23d7be3fa1b513545319038795493214",
+        "size": 68015
       },
       "script_args": [
         "--non-interactive",
@@ -250,7 +250,7 @@
           "hermes",
           "--version"
         ],
-        "expect": "0.22.0"
+        "expect": "0.23.5"
       },
       "login": {
         "command": "hermes model",
@@ -277,17 +277,17 @@
     "grok": {
       "name": "Grok Build",
       "installer": "binary",
-      "version": "1.0.52",
+      "version": "1.0.96",
       "binary": {
         "linux-arm64": {
-          "url": "https://x.ai/cli/grok-1.0.52-linux-aarch64",
-          "sha256": "fc32410b6883c15a39b9f33ec04a6bfb7d070b383e5dbad7efbc48c787e5050d",
-          "size": 160670952
+          "url": "https://x.ai/cli/grok-1.0.96-linux-aarch64",
+          "sha256": "e44b17079643f56ea424c2f9f54c51f89a767d02769ee1b6a23571177e72a4ea",
+          "size": 178976904
         },
         "darwin-arm64": {
-          "url": "https://x.ai/cli/grok-1.0.52-macos-aarch64",
-          "sha256": "c2caa9895dd763297a75e8fb6077e175d9c5304c53903e52cff8891a1384bbb9",
-          "size": 172237072
+          "url": "https://x.ai/cli/grok-1.0.96-macos-aarch64",
+          "sha256": "09f783e9e5e3049ffd177493e3ba89e7c9686dfac47bdc5000bdf205d6880531",
+          "size": 191764480
         }
       },
       "requires": [],
@@ -309,7 +309,7 @@
           "grok",
           "--version"
         ],
-        "expect": "1.0.52"
+        "expect": "1.0.96"
       },
       "login": {
         "command": "grok login --device-code",
@@ -507,12 +507,12 @@
     "playwright": {
       "name": "Playwright browser checks",
       "installer": "npm-lock",
-      "version": "1.64.1",
+      "version": "1.65.1",
       "package": "playwright",
       "lock_dir": "tool_locks/playwright",
       "lock": {
-        "package_json_sha256": "0f313bd911a81d542f6c7fd5ec0389cd37e36df087b2f3e16dc8c55fc9ab080b",
-        "package_lock_sha256": "d2dbc10d150c1475a88d9e507cb6503b0a324ab1510805a805438246506dd4d4"
+        "package_json_sha256": "7e7b17d2a719da6fdc5a18d3c8fb47611b9937c69067ace0169a3a20cfee6c91",
+        "package_lock_sha256": "7ce52b76b0ef0815bac60b45d1b6909dd7322813711ce9f79813663950f70b16"
       },
       "allow_scripts": [
         {
@@ -544,7 +544,7 @@
           "playwright",
           "--version"
         ],
-        "expect": "1.64.1"
+        "expect": "1.65.1"
       },
       "system_packages": {
         "required": [],

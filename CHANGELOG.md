@@ -10,6 +10,15 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+## [0.6.94] - 2026-11-30
+
+### Changed
+- **Refreshed Agent tools catalog (`tool_catalog.json` & lockfiles).** Updated pinned versions and hash-locked dependencies so Settings → Agent tools offers current upgrades: Claude Code `2.1.299 → 2.1.332`, Codex `0.162.1 → 0.172.0`, OpenClaw `2026.10.6 → 2026.11.12`, Hermes `0.22.0 → 0.23.5`, Grok Build `1.0.52 → 1.0.96`, Playwright `1.64.1 → 1.65.1`, and managed Node.js `24.22.1 → 24.22.3`.
+- Updated `scripts/tools/check.py` to check `agy` against its official Google Cloud Storage manifest instead of falling back to Hermes.
+
+### Fixed
+- Tightened the Template store icon `LOCAL` / `STORE` ribbon sizing so the full label fits cleanly on 48×48 icons without truncating.
+
 ## [0.6.93] - 2026-11-30
 
 ### Added
@@ -1560,6 +1569,7 @@ Before versioned releases the work was grouped into phases. These notes describe
 [0.6.71]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.70...v0.6.71
 [0.6.70]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.69...v0.6.70
 
+[0.6.94]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.93...v0.6.94
 [0.6.93]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.92...v0.6.93
 [0.6.92]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.91...v0.6.92
 [0.6.91]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.90...v0.6.91

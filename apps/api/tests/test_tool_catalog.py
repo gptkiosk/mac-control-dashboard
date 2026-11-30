@@ -93,26 +93,26 @@ def test_every_pinned_hash_in_the_catalog_has_the_right_shape():
 def test_the_checker_reports_nothing_to_do_when_every_pin_is_current(repo, tmp_path, capsys):
     code = check.main([], src=saved(tmp_path, current_answers()))
     out = capsys.readouterr().out
-    assert code == 0 and out.count("current") == 8 and "newer release" not in out
+    assert code == 0 and out.count("current") == 11 and "newer release" not in out
 
 
 def test_the_checker_proposes_bumps_without_changing_anything(repo, tmp_path, capsys):
     answers = current_answers()
-    answers["https://registry.npmjs.org/@openai%2Fcodex/latest"] = {"version": "0.163.0"}
+    answers["https://registry.npmjs.org/@openai%2Fcodex/latest"] = {"version": "0.173.0"}
     answers["https://nodejs.org/dist/index.json"].append({"version": "v24.99.1"})
     before = (repo / "tool_catalog.json").read_bytes()
     code = check.main([], src=saved(tmp_path, answers))
     out = capsys.readouterr().out
     assert code == 1
-    assert re.search(r"codex\s+pinned 0.162.1\s+latest 0.163.0\s+newer release", out)
-    assert re.search(r"node\s+pinned 24.22.1\s+latest 24.99.1\s+newer release", out)       # same major line only: v25 is not proposed
+    assert re.search(r"codex\s+pinned 0.172.0\s+latest 0.173.0\s+newer release", out)
+    assert re.search(r"node\s+pinned 24.22.3\s+latest 24.99.1\s+newer release", out)       # same major line only: v25 is not proposed
     assert "scripts/tools/check.py --apply" in out
     assert (repo / "tool_catalog.json").read_bytes() == before
 
 
 def test_applying_an_npm_bump_regenerates_the_lock_and_rehashes_the_catalog(repo, tmp_path):
     answers = current_answers()
-    answers["https://registry.npmjs.org/@openai%2Fcodex/latest"] = {"version": "0.163.0"}
+    answers["https://registry.npmjs.org/@openai%2Fcodex/latest"] = {"version": "0.173.0"}
     calls = []
 
     class Done:
@@ -121,7 +121,7 @@ def test_applying_an_npm_bump_regenerates_the_lock_and_rehashes_the_catalog(repo
     def fake_npm(argv, cwd, **kw):
         calls.append((argv, Path(cwd).name))
         lock = {"lockfileVersion": 3, "packages": {"": {}, "node_modules/@openai/codex": {
-            "version": "0.163.0", "resolved": "https://registry.npmjs.org/@openai/codex/-/codex-0.163.0.tgz", "integrity": "sha512-abc"}}}
+            "version": "0.173.0", "resolved": "https://registry.npmjs.org/@openai/codex/-/codex-0.173.0.tgz", "integrity": "sha512-abc"}}}
         (Path(cwd) / "package-lock.json").write_text(json.dumps(lock))
         return Done()
 
@@ -130,25 +130,25 @@ def test_applying_an_npm_bump_regenerates_the_lock_and_rehashes_the_catalog(repo
     (argv, folder), = calls
     assert argv[:3] == ["npm", "install", "--package-lock-only"] and "--ignore-scripts" in argv and folder == "codex"
     raw = json.loads((repo / "tool_catalog.json").read_text())
-    assert raw["tools"]["codex"]["version"] == "0.163.0" and raw["tools"]["codex"]["check"]["expect"] == "0.163.0"
-    assert json.loads((repo / "tool_locks/codex/package.json").read_text())["dependencies"] == {"@openai/codex": "0.163.0"}
+    assert raw["tools"]["codex"]["version"] == "0.173.0" and raw["tools"]["codex"]["check"]["expect"] == "0.173.0"
+    assert json.loads((repo / "tool_locks/codex/package.json").read_text())["dependencies"] == {"@openai/codex": "0.173.0"}
     assert ti.catalog_problems(raw, repo) == []                         # the new pin validates, hashes included
-    assert raw["tools"]["claude-code"]["version"] == "2.1.299"          # nothing else moved
+    assert raw["tools"]["claude-code"]["version"] == "2.1.332"          # nothing else moved
 
 
 def test_applying_a_hermes_bump_pins_the_new_commit_and_installer_hash(repo, tmp_path):
     answers = current_answers()
     new = "a" * 40
     script = b"#!/bin/bash\n# the new installer\n"
-    answers["https://api.github.com/repos/NousResearch/hermes-agent/releases/latest"] = {"tag_name": "v0.22.1"}
-    answers["https://api.github.com/repos/NousResearch/hermes-agent/commits/v0.22.1"] = {"sha": new}
+    answers["https://api.github.com/repos/NousResearch/hermes-agent/releases/latest"] = {"tag_name": "v0.24.0"}
+    answers["https://api.github.com/repos/NousResearch/hermes-agent/commits/v0.24.0"] = {"sha": new}
     answers[f"https://raw.githubusercontent.com/NousResearch/hermes-agent/{new}/scripts/install.sh"] = script
     assert check.main(["--apply", "hermes"], src=saved(tmp_path, answers)) == 0
     h = json.loads((repo / "tool_catalog.json").read_text())["tools"]["hermes"]
-    assert (h["version"], h["tag"], h["commit"]) == ("0.22.1", "v0.22.1", new)
+    assert (h["version"], h["tag"], h["commit"]) == ("0.24.0", "v0.24.0", new)
     assert h["script"] == {"url": f"https://raw.githubusercontent.com/NousResearch/hermes-agent/{new}/scripts/install.sh",
                            "sha256": hashlib.sha256(script).hexdigest(), "size": len(script)}
-    assert h["check"]["expect"] == "0.22.1"
+    assert h["check"]["expect"] == "0.24.0"
 
 
 def test_applying_a_node_bump_takes_the_hash_from_the_publishers_shasums(repo, tmp_path):
@@ -170,7 +170,7 @@ def test_a_node_release_missing_from_its_own_shasums_is_not_adopted(repo, tmp_pa
     answers["https://nodejs.org/dist/v24.30.0/SHASUMS256.txt"] = b"dddd  something-else.tar.xz\n"
     with pytest.raises(SystemExit, match="does not list"):
         check.main(["--apply", "node"], src=saved(tmp_path, answers))
-    assert json.loads((repo / "tool_catalog.json").read_text())["runtimes"]["node"]["version"] == "24.22.1"
+    assert json.loads((repo / "tool_catalog.json").read_text())["runtimes"]["node"]["version"] == "24.22.3"
 
 
 # --- the release package -----------------------------------------------------------------------------------------
