@@ -470,6 +470,49 @@ async function updateHandoffPolicy(mode: 'manual' | 'batch' | 'automatic') { awa
 }) }
 const selectedTask = computed(() => node.value ? nodeTasks.value.find(t => t.node_key === node.value!.key) : undefined)
 function human(task: ProjectTask) { return draft.value.nodes.find(n => n.key === task.node_key)?.assignee === 'human' }
+// Stories & runs: which actions a row offers. One place, so the list and its "Other actions" menu cannot disagree.
+const live = () => ['active', 'paused'].includes(project.value?.state || '')
+const autoHandoff = (t: ProjectTask) => project.value?.handoff_approval?.mode === 'automatic' && !!project.value.handoff_approval.eligible.some(e => e.card_id === t.card_id)
+const canReviewHandoff = (t: ProjectTask) => t.role === 'story' && live() && ((t.column === 'review' && t.run_stage !== 'awaiting_approval' && !autoHandoff(t)) || (human(t) && t.column !== 'done'))
+const canReviewIntegration = (t: ProjectTask) => t.role === 'story' && t.column === 'failed' && !!project.value?.workspaces[t.node_key]?.integration_error
+const canAcceptAnyway = (t: ProjectTask) => t.role === 'story' && ((t.column === 'failed' && t.run_stage === 'failed') || (t.column === 'review' && t.run_stage === 'succeeded')) && !!t.incomplete_reason && !!t.run_id
+const canRerun = (t: ProjectTask) => t.role === 'story' && t.run_stage === 'succeeded' && !human(t) && ((t.column === 'review' && live()) || (t.column === 'done' && ['active', 'complete'].includes(project.value?.state || '') && dependentsNotStarted(t)))
+const storyRetryRoutes = (t: ProjectTask) => t.role === 'story' && t.column === 'failed' && project.value?.state === 'active' ? t.retry_routes || [] : []
+// The list is grouped by what the person should look at first: stories waiting on them, then running, waiting and done.
+const rowStatus = (t: ProjectTask) => t.role === 'story' ? taskStatus(t) : t.column
+const needsPerson = (t: ProjectTask) => !!t.output_approval || canReviewHandoff(t) || t.column === 'failed' || rowStatus(t) === 'approval' || rowStatus(t) === 'human'
+function rowReason(t: ProjectTask): string {
+  if (t.superseded) return ''
+  if (t.incomplete_reason) return `Reported unfinished: ${t.incomplete_reason}`
+  if (t.role === 'story' && project.value?.workspaces[t.node_key]?.integration_error) return `Integration problem: ${project.value.workspaces[t.node_key]!.integration_error}`
+  if (t.queued_route_blocker) return t.queued_route_blocker
+  if (t.column === 'queued' && t.blocked_by?.length) return `Waiting for ${t.blocked_by.map(id => `#${id}`).join(', ')} to be accepted.`
+  if (t.column === 'review' && autoHandoff(t)) return 'Passes automatically under your handoff policy.'
+  return ''
+}
+const workGroups = computed(() => {
+  const all = project.value?.tasks ?? [], current = all.filter(t => !t.superseded), stories = current.filter(t => t.role === 'story')
+  const needs = stories.filter(needsPerson), rest = stories.filter(t => !needsPerson(t))
+  const planning = current.filter(t => t.role !== 'story'), planningFailed = project.value?.state === 'planning_failed'
+  const groups = [
+    { id: 'planning-failed', title: 'Planning needs you', tasks: planningFailed ? planning : [], collapsed: false, note: '' },
+    { id: 'needs', title: 'Needs you', tasks: needs, collapsed: false, note: '' },
+    { id: 'running', title: 'Running', tasks: rest.filter(t => t.column === 'running'), collapsed: false, note: '' },
+    { id: 'review', title: 'In review', tasks: rest.filter(t => t.column === 'review'), collapsed: false, note: '' },
+    { id: 'waiting', title: 'Waiting', tasks: rest.filter(t => ['queued', 'backlog'].includes(t.column)), collapsed: false, note: '' },
+    { id: 'done', title: 'Done', tasks: rest.filter(t => t.column === 'done'), collapsed: false, note: '' },
+    { id: 'planning', title: 'Planning tasks', tasks: planningFailed ? [] : planning, collapsed: true, note: 'how the plan was prepared' },
+    { id: 'superseded', title: 'Earlier attempts', tasks: all.filter(t => t.superseded), collapsed: true, note: 'replaced by a replan' },
+  ]
+  const shown = new Set(groups.flatMap(g => g.tasks.map(t => t.card_id)))
+  const other = current.filter(t => !shown.has(t.card_id))
+  return [...groups, { id: 'other', title: 'Other', tasks: other, collapsed: false, note: '' }].filter(g => g.tasks.length)
+})
+const workSummary = computed(() => {
+  const count = (id: string) => workGroups.value.find(g => g.id === id)?.tasks.length ?? 0
+  const parts = [[count('needs'), n => `${n} need${n === 1 ? 's' : ''} you`], [count('running'), n => `${n} running`], [count('review'), n => `${n} in review`], [count('waiting'), n => `${n} waiting`], [count('done'), n => `${n} done`]] as [number, (n: number) => string][]
+  return parts.filter(([n]) => n).map(([n, words]) => words(n)).join(' · ') || 'No stories yet'
+})
 // The Plan button names the planner, not the Coordinator: Hermes coordinates every plan, the planner (project route strip) builds the map.
 function planLabel() { return draft.value.planner_agent && draft.value.planner_agent !== 'auto' ? `Plan (${agentLabel(draft.value.planner_agent)} planner)` : 'Plan (app default planner)' }
 </script>
@@ -522,7 +565,35 @@ function planLabel() { return draft.value.planner_agent && draft.value.planner_a
         </template>
         <ProjectWorkspace v-if="tab === 'workspace'" :project="project" @changed="refreshDetail" @pause="dispatchControl('pause')" />
         <div v-if="tab === 'memory'" class="card memory-panel"><h2>Shared project memory</h2><p class="muted small">The approved brief, scope and accepted handoffs go into every MCD project run. Agent results stay proposals until you accept them. <RouterLink to="/help?topic=project-approvals">How-to</RouterLink></p><form @submit.prevent="addNote"><label>Record a decision or project note<textarea v-model="note" class="input" rows="3" maxlength="12000" placeholder="Decision, evidence, artifact location or constraint" /></label><button class="btn" :disabled="busy || !note.trim() || dirty">Append to shared memory</button></form><article v-for="m in project.memory" :key="m.id" class="memory-entry"><header><strong>{{ label(m.kind) }}</strong><small class="muted">{{ m.actor }} · {{ new Date(m.created_at * 1000).toLocaleString() }}<RouterLink v-if="m.card_id" :to="`/tasks?card=${m.card_id}`"> · task #{{ m.card_id }}</RouterLink></small></header><details v-if="m.kind === 'context'"><summary>Captured context for run #{{ m.run_id }}</summary><pre>{{ m.text }}</pre></details><pre v-else>{{ m.text }}</pre></article></div>
-        <div v-if="tab === 'work'" class="card work-panel"><h2>Stories & runs</h2><p class="muted">Stories run in dependency order. Parallel mode gives independent stories separate Git worktrees; sequential mode uses one workspace. {{ project.handoff_approval?.mode === 'automatic' ? 'Successful eligible agent handoffs advance automatically under your project policy. Listed exceptions still need individual review.' : 'A successful agent run waits for your definition-of-done review before releasing dependent stories.' }} Pausing or canceling a run does not complete it.</p><p v-if="!nodeTasks.length" class="muted">Submit the reviewed map to have Hermes create the board stories.</p><article v-for="t in project.tasks" :key="t.card_id" class="work-row"><div><small class="muted">{{ t.role === 'story' ? 'STORY' : 'PLANNING' }} · {{ t.superseded ? 'Superseded by replan' : label(t.column) }}</small><h3><RouterLink :to="`/tasks?card=${t.card_id}`">#{{ t.card_id }} {{ t.title }}</RouterLink></h3><small v-if="t.working_dir" class="muted workspace-path">{{ t.agent ? agentLabel(t.agent)+' · '+(t.model || 'Agent default') : 'Human' }}<br />{{ t.working_dir }}</small><small v-if="t.run_stage" class="muted">Run #{{ t.run_id }} · {{ label(t.run_stage) }}</small></div><div class="actions"><template v-if="!t.superseded && t.role !== 'story' && project.state === 'planning_failed' && t.planning_retry_routes?.length"><button v-for="r in t.planning_retry_routes" :key="r.agent + '/' + r.model" class="btn primary" :disabled="busy" @click="retryPlanning(t,r)">{{ r.agent === t.agent && r.model === t.model ? 'Retry planning task' : `Retry with ${agentLabel(r.agent)} · ${r.model}` }}</button></template><button v-if="!t.superseded && t.output_approval" class="btn primary" :disabled="busy" @click="showContinue(t)">Approve output &amp; continue</button><button v-if="!t.superseded && t.role === 'story' && ['active','paused'].includes(project.state) && ((t.column === 'review' && t.run_stage !== 'awaiting_approval' && !(project.handoff_approval?.mode === 'automatic' && project.handoff_approval?.eligible.some(e => e.card_id === t.card_id))) || (human(t) && t.column !== 'done'))" class="btn primary" :disabled="busy" @click="showAccept(t,false)">Review handoff</button><button v-if="!t.superseded && t.role === 'story' && t.column === 'failed' && project.workspaces[t.node_key]?.integration_error" class="btn" :disabled="busy" @click="showAccept(t,true)">Review integration</button><button v-if="!t.superseded && t.role === 'story' && t.column === 'failed'" class="btn" :disabled="busy" @click="retry(t)">Retry same story</button><button v-if="!t.superseded && t.role === 'story' && ((t.column === 'failed' && t.run_stage === 'failed') || (t.column === 'review' && t.run_stage === 'succeeded')) && t.incomplete_reason && t.run_id" class="btn" :disabled="busy" data-testid="accept-anyway" @click="acceptDespiteReport(t)">Accept anyway…</button><button v-if="!t.superseded && t.role === 'story' && t.run_stage === 'succeeded' && !human(t) && ((t.column === 'review' && ['active','paused'].includes(project.state)) || (t.column === 'done' && ['active','complete'].includes(project.state) && dependentsNotStarted(t)))" class="btn" :disabled="busy" @click="retry(t)">Rerun same story</button><template v-if="!t.superseded && t.role === 'story' && t.column === 'failed' && project.state === 'active'"><button v-for="r in t.retry_routes || []" :key="r.agent + '/' + r.model" class="btn" :disabled="busy" @click="retry(t,r)">Retry with {{ agentLabel(r.agent) }} · {{ r.model }}</button></template></div></article></div>
+        <div v-if="tab === 'work'" class="card work-panel"><h2>Stories & runs</h2>
+          <p v-if="nodeTasks.length" class="work-summary" role="status" data-testid="work-summary">{{ workSummary }}</p>
+          <p v-if="!nodeTasks.length" class="muted">Submit the reviewed map to have Hermes create the board stories.</p>
+          <details class="work-help small"><summary>How stories run</summary><p class="muted">Stories run in dependency order. Parallel mode gives independent stories separate Git worktrees; sequential mode uses one workspace. {{ project.handoff_approval?.mode === 'automatic' ? 'Successful eligible agent handoffs advance automatically under your project policy. Listed exceptions still need individual review.' : 'A successful agent run waits for your definition-of-done review before releasing dependent stories.' }} Pausing or canceling a run does not complete it. <RouterLink to="/help?topic=project-approvals">Approvals how-to</RouterLink></p></details>
+          <component :is="group.collapsed ? 'details' : 'section'" v-for="group in workGroups" :key="group.id" class="work-group" :class="`work-${group.id}`" :data-testid="`work-group-${group.id}`">
+            <component :is="group.collapsed ? 'summary' : 'h3'" class="work-group-title">{{ group.title }} <span class="muted">({{ group.tasks.length }})</span><span v-if="group.note" class="muted small"> · {{ group.note }}</span></component>
+            <article v-for="t in group.tasks" :key="t.card_id" class="work-row">
+              <div class="work-main">
+                <span class="status-chip" :class="`status-${rowStatus(t)}`"><i class="status-dot" aria-hidden="true" />{{ t.superseded ? 'Superseded by replan' : statusLabel(rowStatus(t)) }}</span>
+                <small class="muted">{{ t.role === 'story' ? 'Story' : 'Planning task' }}<template v-if="t.run_stage"> · Run #{{ t.run_id }} · {{ label(t.run_stage) }}</template></small>
+                <h4><RouterLink :to="`/tasks?card=${t.card_id}`">#{{ t.card_id }} {{ t.title }}</RouterLink></h4>
+                <p v-if="rowReason(t)" class="work-reason small" data-testid="work-reason">{{ rowReason(t) }}</p>
+                <small v-if="t.working_dir" class="muted workspace-path">{{ t.agent ? agentLabel(t.agent)+' · '+(t.model || 'Agent default') : 'Human' }}<br />{{ t.working_dir }}</small>
+              </div>
+              <div v-if="!t.superseded" class="actions work-actions">
+                <template v-if="t.role !== 'story' && project.state === 'planning_failed' && t.planning_retry_routes?.length"><button v-for="r in t.planning_retry_routes" :key="r.agent + '/' + r.model" class="btn primary" :disabled="busy" @click="retryPlanning(t,r)">{{ r.agent === t.agent && r.model === t.model ? 'Retry planning task' : `Retry with ${agentLabel(r.agent)} · ${r.model}` }}</button></template>
+                <button v-if="t.output_approval" class="btn primary" :disabled="busy" @click="showContinue(t)">Approve output &amp; continue</button>
+                <button v-if="canReviewHandoff(t)" class="btn primary" :disabled="busy" @click="showAccept(t,false)">Review handoff</button>
+                <button v-if="canReviewIntegration(t)" class="btn primary" :disabled="busy" @click="showAccept(t,true)">Review integration</button>
+                <button v-if="t.role === 'story' && t.column === 'failed'" class="btn" :class="{ primary: !canReviewIntegration(t) }" :disabled="busy" @click="retry(t)">Retry same story</button>
+                <details v-if="canAcceptAnyway(t) || canRerun(t) || storyRetryRoutes(t).length" class="more-actions"><summary class="btn">Other actions</summary><div class="more-list">
+                  <button v-for="r in storyRetryRoutes(t)" :key="r.agent + '/' + r.model" class="btn" :disabled="busy" @click="retry(t,r)">Retry with {{ agentLabel(r.agent) }} · {{ r.model }}</button>
+                  <button v-if="canRerun(t)" class="btn" :disabled="busy" @click="retry(t)">Rerun same story</button>
+                  <button v-if="canAcceptAnyway(t)" class="btn" :disabled="busy" data-testid="accept-anyway" @click="acceptDespiteReport(t)">Accept anyway…</button>
+                </div></details>
+              </div>
+            </article>
+          </component>
+        </div>
       </div>
     </div>
     <ModalShell class="project-dialog" v-if="packetDialog" labelledby="packet-import-title" @close="packetDialog = false"><PacketImport :workdirs="workdirs?.workdirs || []" :scratch-root="workdirs?.scratch_root" @cancel="packetDialog = false" @created="packetCreated" /></ModalShell>
@@ -598,6 +669,23 @@ function planLabel() { return draft.value.planner_agent && draft.value.planner_a
 .output-preview { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow: auto; padding: var(--gap); border: 1px solid var(--surface-border); border-radius: var(--radius); }
 
 .project-dialog :deep(.modal-panel) { padding: var(--gap-lg); }
+/* Stories & runs: grouped by what needs the person, with a status chip and one main action per row. */
+.work-summary { margin: var(--gap-sm) 0 0; font-weight: var(--font-weight-strong); }
+.work-help { margin-top: var(--gap-sm); }
+.work-help p { margin: var(--gap-xs) 0 0; }
+.work-group { margin-top: var(--gap-lg); }
+.work-group-title { margin: 0; font-size: var(--font-size); font-weight: var(--font-weight-strong); }
+.work-needs > .work-group-title, .work-planning-failed > .work-group-title { color: var(--warn); }
+.work-row { align-items: flex-start; margin-top: var(--gap-sm); }
+.work-main { display: grid; gap: var(--gap-xs); min-width: 0; flex: 1 1 18rem; justify-items: start; }
+.work-row h4 { margin: 0; font-size: var(--font-size); }
+.work-reason { margin: 0; color: var(--warn); overflow-wrap: anywhere; }
+.status-chip { display: inline-flex; align-items: center; gap: var(--gap-xs); padding: 0 var(--gap-sm); border: 1px solid var(--status-color, var(--surface-border)); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--status-color, transparent) 12%, transparent); font-size: var(--font-size-xs); font-weight: var(--font-weight-strong); line-height: 1.6; }
+.work-actions { justify-content: flex-end; }
+.more-actions { position: relative; }
+.more-actions > summary { list-style: none; cursor: pointer; padding: 0 var(--gap); }
+.more-actions > summary::-webkit-details-marker { display: none; }
+.more-actions .more-list { display: grid; gap: var(--gap-xs); margin-top: var(--gap-xs); }
 /* New project wizard: one step at a time. A step or field that still needs the person is highlighted; what the template filled is not. */
 .new-project .wizard-steps { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--gap-sm); margin: var(--gap) 0 0; padding: 0; }
 .new-project .wizard-step { display: grid; grid-template-columns: auto 1fr; gap: 0 var(--gap-sm); align-items: center; width: 100%; min-height: var(--touch-target); padding: var(--gap-sm); border: 1px solid var(--surface-border); border-radius: var(--radius); background: transparent; color: var(--text-muted); font: inherit; font-size: var(--font-size-sm); text-align: left; cursor: pointer; }

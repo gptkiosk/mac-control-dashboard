@@ -16,6 +16,21 @@ Screenshots are task-local `compact-template-selects-*-2026-11-02.png`.
 No API, provider, prompt or runtime policy change; prompt-size impact is zero.
 Paired source/tests/builds and signed release/installation are separate gates.
 
+## Stories & runs preview (2026-11-30)
+
+Branch `feat/stories-runs-clarity`, stacked on `feat/new-project-dialog-clarity`.
+Start the fixture server as below and open
+`http://127.0.0.1:5193/tests/fixtures/project-stories.html`. It renders the
+actual Projects view on the Stories & runs tab with one synthetic active
+project: stories in review, failed with an unfinished report, waiting on a
+person, running, queued behind others and done, plus a planning task and a
+superseded attempt. Every write returns 403, so nothing is retried, accepted or
+sent.
+
+Checked in dark theme at 1100px: group order and counts, status chips, the
+reason lines, one main action per row and the Other actions menu closed. Not
+checked in a browser: light theme, phone width, and opening the menu.
+
 ## New project wizard preview (2026-11-30)
 
 Branch `feat/new-project-dialog-clarity`, based on fetched main. From `apps/web`

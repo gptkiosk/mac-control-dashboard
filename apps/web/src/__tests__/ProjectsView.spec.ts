@@ -314,7 +314,7 @@ it('previews the saved output and requires document review before sending its ha
  const writes=f.mock.calls.filter(([u,init])=>(init?.method??'GET')!=='GET'&&u!=='/api/keys/check'&&u!=='/api/routes/preview')
  expect(writes).toHaveLength(1)
  expect(JSON.parse(String(writes[0]![1]?.body)).output_sha256).toBe(output.sha256)
- expect(w.text()).toContain('STORY · Done');w.unmount()
+ expect(w.get('[data-testid=work-group-done]').text()).toContain('Done');w.unmount()
 })
 
 it('opens the exact output review from the task board without submitting approval',async()=>{
@@ -539,5 +539,29 @@ it('asks before Escape discards a started new project, and closes an untouched o
  expect(confirm).toHaveBeenCalledTimes(1);expect(document.querySelector('[role=dialog]')).not.toBeNull()       // declined: the form stays
  confirm.mockReturnValue(true);await escape()
  expect(document.querySelector('[role=dialog]')).toBeNull()
+ w.unmount()
+})
+
+it('groups stories by what needs the person first, explains why a story waits, and keeps rarer actions in a menu',async()=>{
+ const base={role:'story',revision:1,agent:'codex',model:'m'}
+ const tasks=[
+  {...base,card_id:5,node_key:'a',title:'Queued behind another',column:'queued',blocked_by:[6]},
+  {...base,card_id:6,node_key:'b',title:'Reported unfinished',column:'failed',run_id:9,run_stage:'failed',incomplete_reason:'Two sections are missing.',retry_routes:[{agent:'claude',model:'claude-haiku-5-5'}]},
+  {...base,card_id:7,node_key:'c',title:'Finished',column:'done',run_id:8,run_stage:'succeeded'},
+  {...base,card_id:8,node_key:'d',title:'Old attempt',column:'failed',superseded:true},
+  {...base,card_id:9,node_key:'p',role:'planning',title:'Plan the work',column:'done'},
+ ] as never as import('@/lib/projects').ProjectTask[]
+ const {w}=await setup('active',tasks)
+ await w.findAll('nav.tabs button').find(b=>b.text()==='Stories & runs')!.trigger('click');await flushPromises()
+ expect(w.findAll('.work-group').map(g=>g.attributes('data-testid'))).toEqual(['work-group-needs','work-group-waiting','work-group-done','work-group-planning','work-group-superseded'])
+ expect(w.get('[data-testid=work-summary]').text()).toBe('1 needs you · 1 waiting · 1 done')
+ const needs=w.get('[data-testid=work-group-needs]')
+ expect(needs.text()).toContain('#6 Reported unfinished');expect(needs.get('.status-chip').text()).toBe('Failed')
+ expect(needs.get('[data-testid=work-reason]').text()).toBe('Reported unfinished: Two sections are missing.')
+ expect(needs.findAll('.work-actions > button').map(b=>b.text())).toEqual(['Retry same story'])                       // one main action in the row
+ expect(needs.findAll('.more-actions button').map(b=>b.text())).toEqual(['Retry with Claude · claude-haiku-5-5','Accept anyway…'])
+ expect(w.get('[data-testid=work-group-waiting] [data-testid=work-reason]').text()).toBe('Waiting for #6 to be accepted.')
+ expect(w.get('[data-testid=work-group-planning]').element.tagName).toBe('DETAILS')                                    // background detail stays folded
+ expect(w.get('[data-testid=work-group-superseded]').findAll('button')).toHaveLength(0)
  w.unmount()
 })

@@ -22,6 +22,12 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
   until that list is empty.
 - Staged reference images are listed and can be removed before submitting, and
   the planning options show their current values in one line.
+- **Stories & runs** groups a project's stories by what to look at first: Needs
+  you, Running, In review, Waiting, then Done, with a one-line count at the top.
+  Planning tasks and attempts replaced by a replan are folded away below.
+- Each story shows a colored status chip and, where there is one, the reason it
+  is waiting or was reported unfinished. A row keeps one main action; rarer ones
+  (retry on another route, rerun, accept anyway) are under **Other actions**.
 
 ### Fixed
 - Pressing Escape or clicking outside **New project** no longer discards a form

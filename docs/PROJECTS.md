@@ -34,7 +34,9 @@ uses no model tokens. Live work starts only from a reviewed planning/submission 
    It then freezes this revision, working branch, assignments and routes.
    Hermes returns a dependency-respecting order. MCD creates those board stories once.
    Board edits/dependency changes/deletion cannot bypass the project approval.
-6. **Stories & runs** links to actual task evidence. Successful runs stop in Review.
+6. **Stories & runs** lists the stories that need you first, then running, in review,
+   waiting and done, and says why a story is waiting. Rarer choices such as retrying on
+   another route are under **Other actions**. It links to actual task evidence. Successful runs stop in Review.
    Verify the definition of done, edit the handoff summary and accept it. Human stories
    need a verified operator summary. Dependencies wait for acceptance, rather than merely
    successful process exit. Pause dispatch blocks new stories; current runs can finish.
