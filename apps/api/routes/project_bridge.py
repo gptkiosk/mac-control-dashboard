@@ -36,7 +36,7 @@ class Bridge(BaseModel):
     hours:int|None=Field(default=None,ge=1,le=336,strict=True)
     limit:int|None=Field(default=None,ge=1,le=25,strict=True)
     category:Literal['price_gate','subscription_limit','hook_rejection','permission','gateway','incomplete_handoff','test_failure','cancelled','interrupted','timeout','other']|None=None
-    agent:Literal['claude','codex','grok','hermes','openclaw']|None=None
+    agent:Literal['claude','codex','grok','agy','hermes','openclaw']|None=None
     run_id:int|None=Field(default=None,ge=1)
     finding_ids:list[str]|None=Field(default=None,max_length=50)
     section:Literal['risk','checks','security','rules']|None=None

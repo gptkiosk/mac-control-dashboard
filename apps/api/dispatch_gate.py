@@ -72,7 +72,7 @@ def admit(settings, run, argv, *, current_price_class=_UNSET, limits=None, route
     # Native default models must never drift after admission. Pi adapters pin the
     # assigned model in their RunSpec instead of argv; their separate scope gate
     # also requires a provider budget boundary.
-    flags = {"claude": "--model", "codex": "-m", "grok": "--model", "hermes": "-m", "openclaw": "--model"}
+    flags = {"claude": "--model", "codex": "-m", "grok": "--model", "agy": "--model", "hermes": "-m", "openclaw": "--model"}
     if run.agent in flags:
         flag = flags[run.agent]
         if argv.count(flag) != 1 or argv.index(flag) + 1 >= len(argv) or argv[argv.index(flag) + 1] != model:

@@ -186,7 +186,7 @@ def tree(path: Path) -> set:
 
 def test_the_shipped_catalog_is_valid_and_every_source_is_pinned():
     catalog = ti.load_catalog(API)
-    assert catalog.tool_ids() == ["claude-code", "codex", "openclaw", "hermes", "grok", "gh", "gitleaks", "css-check", "playwright"] and list(catalog.raw["runtimes"]) == ["node"]
+    assert catalog.tool_ids() == ["claude-code", "codex", "openclaw", "hermes", "grok", "agy", "gh", "gitleaks", "css-check", "playwright"] and list(catalog.raw["runtimes"]) == ["node"]
     raw = catalog.raw
     for cid in ("claude-code", "codex", "openclaw"):
         folder = API / raw["tools"][cid]["lock_dir"]
@@ -693,7 +693,7 @@ def test_remove_is_allowed_even_on_a_full_disk(cfg, catalog):
 
 def test_inspect_lists_each_tool_with_what_its_buttons_would_do(cfg, catalog):
     view = ti.inspect(cfg, catalog, facts())
-    assert [t["id"] for t in view["tools"]] == ["claude-code", "codex", "openclaw", "hermes", "grok", "gh", "gitleaks", "css-check", "playwright"]
+    assert [t["id"] for t in view["tools"]] == ["claude-code", "codex", "openclaw", "hermes", "grok", "agy", "gh", "gitleaks", "css-check", "playwright"]
     codex = view["tools"][1]
     assert codex["installed"] is False and codex["actions"]["install"] == [] and codex["actions"]["remove"] is None
     assert codex["actions"]["update"] is None and codex["actions"]["rollback"] is None

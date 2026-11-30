@@ -66,7 +66,7 @@ def test_catalog_is_complete_and_consistent():
     assert set(CATALOG["sources"]) == {"openai", "anthropic", "google", "xai", "openrouter"}
     for model, e in CATALOG["models"].items():
         assert e["source"] in CATALOG["sources"], model
-        assert e["agents"] and set(e["agents"]) <= {"claude", "codex", "grok", "hermes", "openclaw"}, model
+        assert e["agents"] and set(e["agents"]) <= {"claude", "codex", "grok", "agy", "hermes", "openclaw"}, model
         assert e["status"] in ("current", "legacy"), model
         for field in ("input", "output", "cached", "write", "write_1h", "verified"):
             assert field in e, (model, field)

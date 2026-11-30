@@ -3,7 +3,7 @@ import { computed, ref, watch, type Ref } from 'vue'
 import { getJson, postJson } from '@/lib/api'
 import { agentLabel } from '@/lib/cards'
 
-export type Runtime = 'claude' | 'codex' | 'grok' | 'hermes' | 'openclaw'
+export type Runtime = 'claude' | 'codex' | 'grok' | 'agy' | 'hermes' | 'openclaw'
 export type Feature = 'coordinator' | 'planner' | 'stories' | 'chat' | 'tasks'
 export type CostClass = 'free' | 'subscription' | 'paid' | null
 export interface Reliability { attempts: number; failures: number; recent_failures: number; persistent: boolean }
@@ -29,7 +29,7 @@ export interface PolicyView {
 export interface PriceRow extends CatalogRoute { can_mark_free: boolean }
 export interface Prices { pending: PriceRow[]; reviewed: { runtime: Runtime; target: string; model: string; cost_class: 'free' | 'paid' }[] }
 
-export const RUNTIMES: Runtime[] = ['claude', 'codex', 'grok', 'hermes', 'openclaw']
+export const RUNTIMES: Runtime[] = ['claude', 'codex', 'grok', 'agy', 'hermes', 'openclaw']
 export const FEATURE_LABELS: Record<Feature, string> = { coordinator: 'Coordinator', planner: 'Planner', stories: 'Stories', chat: 'Chat', tasks: 'Tasks' }
 // Providers that always appear as choices; others are added from what this host's routes name.
 export const COMMON_PROVIDERS = ['anthropic', 'openai', 'xai', 'google', 'meta', 'mistral', 'deepseek', 'qwen']

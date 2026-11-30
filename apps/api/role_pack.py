@@ -129,7 +129,7 @@ class RoleStore:
         roots = [Path(p).resolve() for p in self.settings.workdir_roots]
         if not any(path == root or path.is_relative_to(root) for root in roots):
             raise RoleError('Workspace must be within an allowed dashboard root.')
-        return [path / 'AGENTS.md'] if agent == 'grok' else [path / 'SOUL.md', path / 'AGENTS.md']
+        return [path / 'AGENTS.md'] if agent in {'grok', 'agy'} else [path / 'SOUL.md', path / 'AGENTS.md']
 
     def _custom_state(self, name):
         """(text or None, problem or None) for the user's own copy of a pack file in <data>/roles/custom/."""
@@ -235,7 +235,7 @@ class RoleStore:
             if before == after:
                 continue
             changes.append({'path': str(path), 'before': before, 'after': after})
-        next_state = {'roles': roles, 'workspace': workspace if delegates and delegates[0] in {'grok','openclaw'} else '', 'targets': [str(p) for p in target]}
+        next_state = {'roles': roles, 'workspace': workspace if delegates and delegates[0] in {'grok','agy','openclaw'} else '', 'targets': [str(p) for p in target]}
         plan = {'state_before': _read(self.state), 'state_after': next_state, 'changes': changes}
         # Do not expose the operator's surrounding instruction text in preview/API responses.
         public_changes = []

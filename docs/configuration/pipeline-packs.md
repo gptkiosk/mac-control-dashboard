@@ -108,7 +108,7 @@ An install then checks the archive against the sha256 the signed index gives it,
 }
 ```
 
-An archive `<id>-<pack_version>.tar.gz` holds `pack.json`, `project-types/<id>.json` for every listed type and `guides/<name>.md` for every listed guide, optionally under one top folder. Nothing else is allowed: no links, no other files, at most 40 files of 40 KB each. A pack guide may not reuse a shipped guide's name. An own import may also be a `.zip` with the same contents; Finder's `__MACOSX` and `.DS_Store` entries are ignored.
+An archive `<id>-<pack_version>.tar.gz` holds `pack.json`, `project-types/<id>.json` for every listed type, `guides/<name>.md` for every listed guide, and optionally `references/<image>` for every listed reference image (PNG, JPEG, WebP or GIF, up to 2 MB each and 12 per pack), optionally under one top folder. Nothing else is allowed: no links, no other files, at most 40 files (40 KB each for JSON/Markdown; 10 MB max archive). A pack guide may not reuse a shipped guide's name. Bundled reference images are automatically copied into `<project>/media/references/` when a project is created with that template. An own import may also be a `.zip` with the same contents; Finder's `__MACOSX` and `.DS_Store` entries are ignored.
 
 `pipeline-packs.json`:
 

@@ -1,4 +1,4 @@
-export interface RecoveryRoute { agent: 'hermes'|'openclaw'|'claude'|'codex'|'grok'; model: string }
+export interface RecoveryRoute { agent: 'hermes'|'openclaw'|'claude'|'codex'|'grok'|'agy'; model: string }
 export interface RecoveryPolicy { enabled: boolean; apply_to_stories: boolean; routes: RecoveryRoute[] }
 export interface RecoveryInfo {
   policy: RecoveryPolicy

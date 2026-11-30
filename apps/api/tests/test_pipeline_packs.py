@@ -287,3 +287,36 @@ def test_routes_import_needs_the_risk_accepted_refuse_store_ids_and_switch_versi
     r = client.post("/api/pipeline-packs/course-pack/activate", json={"version": "0.1.0"})
     assert r.status_code == 200 and r.json() == {"id": "course-pack", "version": "0.1.0"}
     assert client.post("/api/pipeline-packs/course-pack/activate", json={"version": "bad"}).status_code == 422
+
+
+def test_pack_reference_images_validate_install_and_seed_project(tmp_path):
+    jpeg = b"\xff\xd8\xff\xe0" + b"\x00" * 64
+    png = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+    files = {**pack_files(references=["brand-a.jpg", "brand-b.png"]),
+             "references/brand-a.jpg": jpeg, "references/brand-b.png": png}
+    assert pp.validate(files, "0.6.92")[1] == []
+
+    # Invalid image bytes, unlisted files, and missing declared references are refused
+    bad_bytes = {**files, "references/brand-a.jpg": b"not a jpeg"}
+    assert any("not a valid image" in p for p in pp.validate(bad_bytes, "0.6.92")[1])
+    unlisted = {**files, "references/extra.png": png}
+    assert any("Every reference image must be listed" in p for p in pp.validate(unlisted, "0.6.92")[1])
+    missing = {k: v for k, v in files.items() if k != "references/brand-b.png"}
+    assert any("references/brand-b.png is missing" in p for p in pp.validate(missing, "0.6.92")[1])
+
+    # Round-trip through zip import_local + references_for + project seeding (idempotent)
+    s = settings(tmp_path)
+    pp.import_local(s, zip_archive(files), "0.6.92", set())
+    loaded = pp.references_for("course-test", s)
+    assert [(n, len(b)) for n, b in loaded] == [("brand-a.jpg", len(jpeg)), ("brand-b.png", len(png))]
+
+    import media_references, projects
+    proj_dir = tmp_path / "proj"
+    proj_dir.mkdir()
+    doc = {"working_dir": str(proj_dir), "project_type": "course-test"}
+    first = projects._seed_pack_references(doc, s)
+    assert first == ["media/references/brand-a.jpg", "media/references/brand-b.png"]
+    assert [r["name"] for r in media_references.listing(proj_dir)] == ["brand-a.jpg", "brand-b.png"]
+    # Running again never creates duplicates
+    assert projects._seed_pack_references(doc, s) == []
+    assert len(media_references.listing(proj_dir)) == 2

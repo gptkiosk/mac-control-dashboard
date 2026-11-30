@@ -4,7 +4,7 @@ export interface SetupProgress {
   confirmed: ('host' | 'native_routes' | 'subscriptions' | 'tour')[]
 }
 export interface Preferences {
-  ai_agent?: 'hermes' | 'openclaw' | 'claude' | 'codex' | 'grok'; ai_model?: string
+  ai_agent?: 'hermes' | 'openclaw' | 'claude' | 'codex' | 'grok' | 'agy'; ai_model?: string
   theme: 'system' | 'light' | 'dark'; planning_bias: number; working_dir: string
   dashboard_origin: string; discord_channel_id: string; notify_plans: boolean; use_saved_openrouter_key?: boolean; allow_discord_planning: boolean; allow_discord_control: boolean; allow_discord_diagnostics: boolean; allow_discord_maintenance?: boolean; allow_discord_standards?: boolean; allow_discord_repositories?: boolean; allow_discord_issue_tasks?: boolean
   route_recovery?: RecoveryPolicy
@@ -13,7 +13,7 @@ export interface Preferences {
 }
 export interface CoordinatorBootstrapPreferences {
   mode: 'stable' | 'custom'
-  platforms: ('openclaw' | 'claude' | 'codex' | 'grok')[]
+  platforms: ('openclaw' | 'claude' | 'codex' | 'grok' | 'agy')[]
   roles: ('developer' | 'security' | 'reviewer')[]
   shared_project_memory: boolean
   project_workspaces: boolean

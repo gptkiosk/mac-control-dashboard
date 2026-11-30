@@ -38,7 +38,7 @@ class CoordinatorBootstrapPreferences(BaseModel):
     model_config = ConfigDict(extra='forbid')
     # stable: the dashboard creates what is missing from versioned templates. custom: the operator configures the platforms; setup only checks them.
     mode: Literal['stable','custom'] = 'stable'
-    platforms: list[Literal['openclaw','claude','codex','grok']] = Field(default_factory=lambda: ['openclaw','claude','codex','grok'], max_length=4)
+    platforms: list[Literal['openclaw','claude','codex','grok','agy']] = Field(default_factory=lambda: ['openclaw','claude','codex','grok','agy'], max_length=5)
     roles: list[Literal['developer','security','reviewer']] = Field(default_factory=lambda: ['developer','security'], max_length=3)
     shared_project_memory: bool = True
     project_workspaces: bool = True
@@ -55,7 +55,7 @@ class CoordinatorBootstrapPreferences(BaseModel):
 class Preferences(BaseModel):
     model_config = ConfigDict(extra='forbid', hide_input_in_errors=True)
     theme: Literal['system','light','dark'] = 'system'
-    ai_agent: Literal['hermes','openclaw','claude','codex','grok'] = 'hermes'
+    ai_agent: Literal['hermes','openclaw','claude','codex','grok','agy'] = 'hermes'
     ai_model: str = Field(default='openrouter/free', min_length=1, max_length=200, pattern=r'^[^\s\x00-\x1f]+$')
     planning_bias: int = Field(default=50,ge=0,le=100,strict=True)
     working_dir: str = Field(default='',max_length=500)

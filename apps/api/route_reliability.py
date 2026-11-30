@@ -88,13 +88,13 @@ def options(s, settings):
     import projects
     native = native_routes.read(settings)
     candidates = []
-    for agent in ('claude', 'codex', 'grok'):
+    for agent in ('claude', 'codex', 'grok', 'agy'):
         if agent in {'claude','codex'} or projects.subscription(s, agent):
             models = [projects.subscription_model(agent, 50), projects.subscription_model(agent, 50, planner=True),
                       REGISTRY[agent].default_model()]
-            # Grok is not a Claude/Codex subscription tier.
-            if agent == 'grok':
-                models = [REGISTRY[agent].default_model()]
+            # Grok and Antigravity are not Claude/Codex subscription tiers.
+            if agent in ('grok', 'agy'):
+                models = [REGISTRY[agent].default_model(), *REGISTRY[agent].suggested_models[:1]]
             candidates.extend({'agent': agent, 'model': m} for m in models if m)
     for agent, config in native.items():
         candidates.extend({'agent': agent, 'model': m} for m in config.get('models', []))

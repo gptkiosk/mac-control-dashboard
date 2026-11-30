@@ -16,6 +16,7 @@ const CATEGORIES: Record<string, string> = {
   'upubhub-class': 'Teaching',
   'upubhub-textbook': 'Teaching',
   'upubhub-lesson-plan': 'Teaching',
+  'newsletter-issue': 'Publishing',
   other: 'General',
 }
 

@@ -6,6 +6,10 @@ describe('teaching template identities', () => {
     expect(categoryFor(id)).toBe('Teaching')
     expect(iconFor(id)).toContain(id + '.webp')
   })
+  it('gives newsletter-issue its own Publishing category and icon', () => {
+    expect(categoryFor('newsletter-issue')).toBe('Publishing')
+    expect(iconFor('newsletter-issue')).toContain('newsletter-issue.jpg')
+  })
   it('keeps community placeholders and teaching images distinct', () => {
     expect(iconFor('community-example')).toBeNull()
     expect(categoryFor('community-example')).toBe('Template')

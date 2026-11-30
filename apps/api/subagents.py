@@ -50,6 +50,8 @@ def classify(argv: list[str]) -> tuple[str, str] | None:
         return "claude", "cli session"
     if os.path.basename(exe) in ("grok", "agent") and "/.grok/" in exe or exe == "grok":
         return "grok", "headless" if any(a in ("-p", "--single") for a in argv[1:]) else "session"
+    if os.path.basename(exe) in ("agy", "antigravity"):
+        return "agy", "headless" if any(a in ("-p", "--print", "--prompt") for a in argv[1:]) else "session"
     if exe.endswith("/codex") or "codex-cli/bin/codex" in exe:
         return "codex", "exec" if "exec" in argv[1:3] else "session"
     if "hermes_cli.main" in joined:
@@ -66,7 +68,7 @@ def classify(argv: list[str]) -> tuple[str, str] | None:
 
 def running_processes(now: float | None = None) -> dict[str, list[dict[str, Any]]]:
     now = now or time.time()
-    out: dict[str, list[dict[str, Any]]] = {"claude": [], "codex": [], "grok": [], "hermes": [], "openclaw": []}
+    out: dict[str, list[dict[str, Any]]] = {"claude": [], "codex": [], "grok": [], "agy": [], "hermes": [], "openclaw": []}
     for proc in psutil.process_iter(["pid", "cmdline", "create_time"]):
         argv = proc.info.get("cmdline") or []
         hit = classify(argv)

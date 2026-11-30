@@ -36,7 +36,7 @@ const prices = ref<Prices | null>(null), allPrices = ref(false), priceError = re
 const advancedOpen = ref(false)
 const PRICE_ROWS = 8
 // Claude, Codex and Grok Build are memberships when their account is saved as Subscription in Billing & rates.
-const MEMBERSHIP_RUNTIMES: Runtime[] = ['claude', 'codex', 'grok']
+const MEMBERSHIP_RUNTIMES: Runtime[] = ['claude', 'codex', 'grok', 'agy']
 const pendingShown = computed(() => (prices.value?.pending ?? []).slice(0, allPrices.value ? undefined : PRICE_ROWS))
 function listed(r: PriceRow) {
   const p = r.listed_price

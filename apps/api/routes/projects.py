@@ -143,7 +143,7 @@ def amend(project_id:int,body:Amendment,request:Request,s:Session=Depends(get_se
 
 class RouteAll(BaseModel):
     revision:int=Field(ge=1)
-    agent:str=Field(pattern=r'^(claude|codex|grok|hermes|openclaw)$')
+    agent:str=Field(pattern=r'^(claude|codex|grok|agy|hermes|openclaw)$')
     model:str=Field(min_length=1,max_length=120)
     backups:list[Route]=Field(default_factory=list,max_length=5)
 

@@ -8,7 +8,7 @@ class Strict(BaseModel):
     model_config = ConfigDict(extra='forbid', allow_inf_nan=False)
 
 class Route(Strict):
-    agent: Literal['claude', 'codex', 'grok', 'hermes', 'openclaw']
+    agent: Literal['claude', 'codex', 'grok', 'agy', 'hermes', 'openclaw']
     model: str = Field(min_length=1, max_length=120)
 
 class Node(Strict):
@@ -20,12 +20,12 @@ class Node(Strict):
     scope: str = Field(default='', max_length=3000)
     parent: str | None = None
     depends_on: list[str] = Field(default_factory=list, max_length=100)
-    assignee: Literal['human', 'claude', 'codex', 'grok', 'hermes', 'openclaw'] = 'codex'
+    assignee: Literal['human', 'claude', 'codex', 'grok', 'agy', 'hermes', 'openclaw'] = 'codex'
     model: str = Field(default='', max_length=120)
     agent_target: str = Field(default='', max_length=80)
     mode: Literal['read', 'edit'] = 'read'
     rationale: str = Field(default='', max_length=2000)
-    fallbacks: list[Literal['claude','codex','grok']] = Field(default_factory=list, max_length=3)
+    fallbacks: list[Literal['claude','codex','grok','agy']] = Field(default_factory=list, max_length=3)
     routes: list[Route] = Field(default_factory=list, max_length=6)
     # Standard job envelope for stories (see job_envelope.py). `work_kind` is the kind of work; `kind` above is phase|story.
     # A plan is refused at approval when a story lacks work_kind, size, risk, estimate_minutes or route_reason.
@@ -77,7 +77,7 @@ class Document(Strict):
     brief: str = Field(min_length=1, max_length=20000)
     constraints: str = Field(default='', max_length=10000)
     working_dir: str = Field(min_length=1, max_length=500)
-    planner_agent: Literal['auto', 'claude', 'codex', 'grok', 'hermes', 'openclaw'] = 'auto'
+    planner_agent: Literal['auto', 'claude', 'codex', 'grok', 'agy', 'hermes', 'openclaw'] = 'auto'
     planner_model: str = Field(default='', max_length=120)
     planning_bias: int = Field(default=DEFAULT_PLANNING_BIAS, ge=0, le=100, strict=True)
     dispatch_mode: Literal['sequential','parallel'] = 'sequential'

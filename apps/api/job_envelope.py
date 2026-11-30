@@ -24,7 +24,7 @@ TIERS = ("free", "subscription", "api", "human")
 SIZE_HINT_MINUTES = {"xs": 15, "s": 45, "m": 120, "l": 300, "xl": 600}
 AREA_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,39}$")
 USER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._@+-]{0,119}$")   # an approved user's email or short name
-SUBSCRIPTION_AGENTS = ("claude", "codex", "grok")
+SUBSCRIPTION_AGENTS = ("claude", "codex", "grok", "agy")
 REQUIRED_FOR_A_PLANNED_STORY = ("kind", "size", "risk", "estimate_minutes", "route_reason")
 
 

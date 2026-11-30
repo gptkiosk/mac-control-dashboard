@@ -2,7 +2,7 @@
 export type Availability = (id: string) => boolean | undefined
 
 /** Agents sold as a flat-fee plan; any one of them is enough for subscription work. */
-export const SUBSCRIPTION_CLIS = ['claude', 'codex', 'grok'] as const
+export const SUBSCRIPTION_CLIS = ['claude', 'codex', 'grok', 'agy'] as const
 /** The managing and free-model agents; either is enough for native routes. */
 export const NATIVE_AGENTS = ['hermes', 'openclaw'] as const
 

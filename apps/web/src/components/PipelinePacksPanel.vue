@@ -143,7 +143,7 @@ onMounted(() => load())
         <ul v-else class="grid">
           <li v-for="p in shownInstalled" :key="p.id" class="tcard card" :class="{ working: busy === p.id }" :data-pack="p.id">
             <div class="top">
-              <TemplateIcon :id="p.id" :title="title(p.label)" />
+              <TemplateIcon :id="p.id" :title="title(p.label)" :source="p.local ? 'local' : 'store'" />
               <span class="category"><span v-if="p.local" class="local-badge" data-test="local">Local · unvetted</span><template v-else>{{ categoryFor(p.id) }}</template></span>
             </div>
             <h4>{{ title(p.label) }}</h4>
@@ -179,7 +179,7 @@ onMounted(() => load())
         <ul v-else class="grid">
           <li v-for="p in shownAvailable" :key="p.id" class="tcard card" :class="{ working: busy === p.id }" :data-offer="p.id">
             <div class="top">
-              <TemplateIcon :id="p.id" :title="title(p.label)" />
+              <TemplateIcon :id="p.id" :title="title(p.label)" source="store" />
               <span class="category">{{ categoryFor(p.id) }}</span>
             </div>
             <h4>{{ title(p.label) }}</h4>

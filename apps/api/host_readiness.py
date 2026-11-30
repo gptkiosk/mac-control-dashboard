@@ -22,7 +22,7 @@ from pathlib import Path
 
 from settings import default_agent_tools_root, find_tool
 
-CODE_AGENTS = ("claude", "codex", "openclaw", "grok")       # can write code in an Edit-mode story
+CODE_AGENTS = ("claude", "codex", "openclaw", "grok", "agy")       # can write code in an Edit-mode story
 MANAGER_AGENTS = ("hermes",)                               # plans and coordinates; managers do not write code
 KEY_NAME = "rcd-github"
 GITHUB_TARGET = "git" + chr(64) + "github.com"                   # built, not written out, so the release content scan does not mistake it for an email address

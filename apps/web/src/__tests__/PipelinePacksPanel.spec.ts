@@ -170,5 +170,7 @@ it('imports an own template only after the risk is accepted, and marks it local'
   expect(calls(f, 'POST', '/api/pipeline-packs/import?accept_risk=true')).toHaveLength(1)
   expect(w.text()).toContain('Imported your template my-class 0.1.0.')
   expect(w.get('[data-pack=my-class] [data-test=local]').text()).toBe('Local · unvetted')
+  expect(w.get('[data-pack=my-class] [data-test=icon-source-badge]').attributes('data-source')).toBe('local')
+  expect(w.get('[data-pack=my-class] [data-test=icon-source-badge]').text()).toBe('Local')
   w.unmount()
 })
