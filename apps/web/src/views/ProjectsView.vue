@@ -256,7 +256,7 @@ function add(kind: 'phase' | 'story') {
   const n = newNode(kind, draft.value.nodes.length, node.value?.kind === 'phase' ? node.value.key : null, draft.value.planning_bias, (targets.value.find(t => t.id === 'mm-developer') ?? targets.value.find(t => t.id.endsWith('-oc-developer')))?.id || '')
   if (kind === 'story') {
     // A new story starts on an agent that is installed, whichever mix this machine has.
-    const order = ['codex', 'claude', 'openclaw', 'grok', 'hermes']
+    const order = ['codex', 'claude', 'agy', 'openclaw', 'grok', 'hermes']
     const chosen = firstInstalled(id => agents.value?.agents.find(a => a.id === id)?.available, order)
     if (chosen && chosen !== n.assignee) { n.assignee = chosen as ProjectNode['assignee']; n.model = ''; n.agent_target = chosen === 'openclaw' ? n.agent_target || ((targets.value.find(t => t.id === 'mm-developer') ?? targets.value.find(t => t.id.endsWith('-oc-developer')))?.id || '') : '' }
   }

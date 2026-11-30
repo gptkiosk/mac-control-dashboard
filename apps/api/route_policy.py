@@ -10,10 +10,10 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
-RUNTIMES = ('claude', 'codex', 'grok', 'hermes', 'openclaw')
+RUNTIMES = ('claude', 'codex', 'grok', 'agy', 'hermes', 'openclaw')
 FEATURES = ('coordinator', 'planner', 'stories', 'chat', 'tasks')
 # Native CLIs reach one provider each. Hermes and OpenClaw name the provider in the model id.
-NATIVE_PROVIDER = {'claude': 'anthropic', 'codex': 'openai', 'grok': 'xai'}
+NATIVE_PROVIDER = {'claude': 'anthropic', 'codex': 'openai', 'grok': 'xai', 'agy': 'google'}
 PREFIX_PROVIDER = {'x-ai': 'xai', 'xai': 'xai', 'anthropic': 'anthropic', 'openai': 'openai', 'google': 'google', 'meta-llama': 'meta',
                    'mistralai': 'mistral', 'deepseek': 'deepseek', 'qwen': 'qwen', 'moonshotai': 'moonshot', 'z-ai': 'zhipu'}
 # Routes whose provider is chosen per request: hidden under any provider filter.
@@ -32,7 +32,7 @@ def cost_rank(cost_class):
 # The project task roles of the planning pipeline and the feature that governs each.
 COORDINATOR_ROLES = {'coordinate', 'dispatch'}
 
-Runtime = Literal['claude', 'codex', 'grok', 'hermes', 'openclaw']
+Runtime = Literal['claude', 'codex', 'grok', 'agy', 'hermes', 'openclaw']
 
 
 class Strict(BaseModel):

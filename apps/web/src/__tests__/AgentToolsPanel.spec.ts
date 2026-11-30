@@ -296,6 +296,6 @@ it('hides the runtimes an installation-managed route policy removes and says so'
   stubFetch(url => url === '/api/agent-installs' ? { body: status() } : url === '/api/routes/policy' ? { body: { managed_runtimes: ['grok', 'hermes'] } } : undefined)
   const w = mount(AgentToolsPanel, stubs); await flushPromises()
   expect(w.findAll('[data-tool]').map(e => e.attributes('data-tool'))).toEqual(['hermes', 'grok'])
-  expect(w.get('[data-testid="managed-hidden"]').text()).toContain("Hidden by this installation's route policy: Claude, Codex, OpenClaw")
+  expect(w.get('[data-testid="managed-hidden"]').text()).toContain("Hidden by this installation's route policy: Claude, Codex, Antigravity CLI, OpenClaw")
   w.unmount()
 })

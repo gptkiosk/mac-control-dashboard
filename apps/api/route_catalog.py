@@ -32,7 +32,7 @@ def candidates(settings, providers=()):
     import native_routes
     native = native_routes.read(settings)
     rows = []
-    for runtime in ('claude', 'codex', 'grok'):
+    for runtime in ('claude', 'codex', 'grok', 'agy'):
         spec = REGISTRY[runtime]
         for model in (*spec.suggested_models, spec.default_model() or ''):
             rows.append((runtime, '', model))

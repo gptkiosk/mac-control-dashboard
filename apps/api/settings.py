@@ -156,13 +156,14 @@ class Settings(BaseSettings):
     claude_path: str = Field(default_factory=lambda: find_tool("claude"))
     codex_path: str = Field(default_factory=lambda: find_tool("codex"))
     grok_path: str = Field(default_factory=lambda: find_tool("grok"))
+    agy_path: str = Field(default_factory=lambda: find_tool("agy"))
     hermes_path: str = Field(default_factory=lambda: find_tool("hermes"))
     openclaw_path: str = Field(default_factory=lambda: find_tool("openclaw"))
     managed_route_policy: Path | None = Field(default=None, description="Optional managed route policy (JSON) for a locked-down install. The app and project policies can only narrow it, and the UI cannot widen it. A file that is set but missing or invalid allows no route.")
     hermes_config_path: Path | None = None
     openclaw_config_path: Path | None = None
     agent_executables: tuple[str, ...] = Field(
-        default=("claude", "codex", "grok", "agent", "hermes", "openclaw"),
+        default=("claude", "codex", "grok", "agy", "agent", "hermes", "openclaw"),
         description="Processes started from these executables (and their children) are agents: "
                     "operator APIs refuse them, as they refuse every dispatched runner.",
     )

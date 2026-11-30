@@ -58,7 +58,7 @@ onMounted(fromHash)
 if (router) watch(() => router.currentRoute.value.hash, fromHash)
 window.addEventListener('hashchange', fromHash)
 onBeforeUnmount(() => window.removeEventListener('hashchange', fromHash))
-const BOOTSTRAP_DEFAULTS = { mode: 'stable' as 'stable'|'custom', platforms: ['openclaw','claude','codex','grok'] as ('openclaw'|'claude'|'codex'|'grok')[], roles: ['developer','security'] as ('developer'|'security'|'reviewer')[], shared_project_memory: true, project_workspaces: true, model_policy: 'reuse_configured_default' as const, security_review: 'risk_based' as const }
+const BOOTSTRAP_DEFAULTS = { mode: 'stable' as 'stable'|'custom', platforms: ['openclaw','claude','codex','grok','agy'] as ('openclaw'|'claude'|'codex'|'grok'|'agy')[], roles: ['developer','security'] as ('developer'|'security'|'reviewer')[], shared_project_memory: true, project_workspaces: true, model_policy: 'reuse_configured_default' as const, security_review: 'risk_based' as const }
 function apply(p: Profile) { profile.value = p; preferences.value = {ai_agent:'hermes',ai_model:'openrouter/free',...structuredClone(p.preferences),coordinator_bootstrap:{...BOOTSTRAP_DEFAULTS,...p.preferences.coordinator_bootstrap}} }
 async function action(fn: () => Promise<void>) {
   if (busy.value) return
@@ -199,7 +199,7 @@ async function importPreferences(event: Event) { await action(async () => {
                 <label class="mode"><input v-model="preferences.coordinator_bootstrap.mode" type="radio" value="custom" /><span><strong>I’ll configure the platforms myself</strong><span class="small muted">Changes nothing. Checks what you set up and lists any gaps with links.</span></span></label>
               </fieldset>
               <fieldset class="choice-group"><legend>Platforms</legend><p class="small muted">Each one is checked: installed, starts, and has a route the dashboard may use. Unready ones show the fix.</p>
-                <label v-for="item in [{id:'openclaw',name:'OpenClaw'},{id:'claude',name:'Claude Code'},{id:'codex',name:'Codex'},{id:'grok',name:'Grok Build'}]" :key="item.id" class="choice"><input v-model="preferences.coordinator_bootstrap.platforms" type="checkbox" :value="item.id" /><span>{{ item.name }}</span></label>
+                <label v-for="item in [{id:'openclaw',name:'OpenClaw'},{id:'claude',name:'Claude Code'},{id:'codex',name:'Codex'},{id:'grok',name:'Grok Build'},{id:'agy',name:'Antigravity CLI'}]" :key="item.id" class="choice"><input v-model="preferences.coordinator_bootstrap.platforms" type="checkbox" :value="item.id" /><span>{{ item.name }}</span></label>
               </fieldset>
               <template v-if="preferences.coordinator_bootstrap.mode === 'stable'">
                 <fieldset class="choice-group"><legend>OpenClaw role agents</legend><p class="small muted">Missing ones are created on OpenClaw’s configured default model. Existing agents are kept.</p>

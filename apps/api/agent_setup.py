@@ -16,8 +16,8 @@ from pathlib import Path
 
 from settings import REPO_ROOT
 
-PLATFORMS = ('openclaw', 'claude', 'codex', 'grok')
-NAMES = {'openclaw': 'OpenClaw', 'claude': 'Claude Code', 'codex': 'Codex', 'grok': 'Grok Build', 'hermes': 'Hermes'}
+PLATFORMS = ('openclaw', 'claude', 'codex', 'grok', 'agy')
+NAMES = {'openclaw': 'OpenClaw', 'claude': 'Claude Code', 'codex': 'Codex', 'grok': 'Grok Build', 'agy': 'Antigravity CLI', 'hermes': 'Hermes'}
 TEMPLATES = REPO_ROOT / 'packs/agents'
 AGENT_TOOLS = '/profile#agent-tools'
 BILLING = '/profile?action=billing#accounts'

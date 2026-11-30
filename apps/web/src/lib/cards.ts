@@ -53,11 +53,12 @@ const AGENT_LABELS: Record<AgentId, string> = {
   claude: 'Claude',
   codex: 'Codex',
   grok: 'Grok Build',
+  agy: 'Antigravity CLI',
   hermes: 'Hermes',
   openclaw: 'OpenClaw',
 }
 
-export const AGENT_IDS: readonly AgentId[] = ['claude', 'codex', 'grok', 'hermes', 'openclaw']
+export const AGENT_IDS: readonly AgentId[] = ['claude', 'codex', 'grok', 'agy', 'hermes', 'openclaw']
 
 export function agentLabel(id: string | null | undefined): string {
   if (!id) return '—'

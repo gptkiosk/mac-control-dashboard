@@ -165,6 +165,6 @@ it('leaves out the accounts of runtimes an installation-managed route policy rem
   })
   await flushPromises()
   expect(w.findAll('.account strong').map(s => s.text())).toEqual(['Grok Build'])
-  expect(w.get('[data-testid="managed-hidden"]').text()).toContain('Claude, Codex, OpenClaw')
+  expect(w.get('[data-testid="managed-hidden"]').text()).toContain('Claude, Codex, Antigravity CLI, OpenClaw')
   resetManagedRuntimes()
 })

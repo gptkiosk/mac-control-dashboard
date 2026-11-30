@@ -204,6 +204,70 @@ def build_grok(card, prompt: str, model: str | None, budget: float, binary: str,
     return argv
 
 
+# ----------------------------------------------------------------------------- Antigravity CLI (agy)
+
+
+class AgyParser(Parser):
+    """Antigravity CLI (`agy -p --output-format stream-json`): JSONL with
+    `{"event":"init", ...}`, `{"event":"step_update", ...}`, and `{"event":"result", ...}`.
+    Verified live against `agy` 1.5.20 on macOS."""
+
+    def feed(self, line: str) -> list[str]:
+        ev = _json(line)
+        if ev is None:
+            return [line] if line.strip() else []
+        event = ev.get("event")
+        if event == "error" or ev.get("type") == "error":
+            self.meta.error = str(ev.get("message") or ev.get("error") or "agent reported an error")
+            return [f"error: {self.meta.error}"]
+        if event == "init":
+            init = ev.get("init") or {}
+            self.meta.session_id = ev.get("conversation_id") or init.get("conversation_id")
+            self.meta.provider = "google"
+            if init.get("model"):
+                self.meta.model_reported = init.get("model")
+            return [f"started: conversation {self.meta.session_id}, mode {init.get('permission_mode')}"]
+        if event == "step_update":
+            su = ev.get("step_update") or {}
+            if su.get("step_type") == "agent_response" and su.get("text_delta"):
+                return [str(su["text_delta"])]
+            if su.get("tool_name"):
+                return [f"tool: {su.get('tool_name')}"]
+            return []
+        if event == "result":
+            res = ev.get("result") or {}
+            usage = res.get("usage") or {}
+            self.meta.session_id = res.get("conversation_id") or self.meta.session_id
+            self.meta.input_tokens = _int(usage.get("input_tokens"))
+            self.meta.output_tokens = _int(usage.get("output_tokens"))
+            self.meta.cached_input_tokens = _int(usage.get("cache_read_tokens"))
+            text = res.get("response")
+            self.meta.result_text = str(text).strip() if isinstance(text, str) and text.strip() else None
+            status = res.get("status")
+            if status not in (None, "SUCCESS", "ok"):
+                self.meta.error = str(res.get("error") or res.get("response") or f"agy status {status}")
+                return [f"error: {self.meta.error}"]
+            return [f"finished in {res.get('num_turns')} turn(s)"]
+        return []
+
+
+def build_agy(card, prompt: str, model: str | None, budget: float, binary: str,
+              session_id: str | None = None) -> list[str]:
+    read_only = card.mode == "read" or getattr(card, "output_only", False)
+    # Never --dangerously-skip-permissions, and omit --disable-slash-commands in plan mode
+    # (agy warns that --mode plan has no effect when slash command expansion is disabled).
+    argv = [binary, "-p", prompt, "--output-format", "stream-json",
+            "--mode", "plan" if read_only else "accept-edits", "--sandbox"]
+    if model:
+        argv += ["--model", model]
+    if session_id:
+        argv += ["--resume", session_id]
+    timeout_s = getattr(card, "timeout_s", None)
+    if timeout_s and int(timeout_s) > 0:
+        argv += ["--print-timeout", f"{int(timeout_s)}s"]
+    return argv
+
+
 # ----------------------------------------------------------------------------- Codex
 
 
@@ -459,6 +523,13 @@ REGISTRY: dict[str, AgentSpec] = {
               "the CLI has no dollar cap, so an API-billed route is refused.",
         env=GROK_PRIVACY_ENV,
     ),
+    "agy": AgentSpec(
+        "agy", "Antigravity CLI", "worker", "agy_path", build_agy, AgyParser,
+        suggested_models=("gemini-3.1-pro-preview", "gemini-3.8-flash", "gemini-2.5-pro"),
+        notes="Google Antigravity CLI (Google AI Pro subscription). Read = plan mode in sandbox; "
+              "Edit = accept-edits mode in sandbox. Subscription use only: the CLI has no dollar cap, "
+              "so an API-billed route is refused.",
+    ),
     "hermes": AgentSpec(
         "hermes", "Hermes", "manager", "hermes_path", build_hermes, HermesParser,
         enforces_mode=False, free_models=("thinkingmachines/inkling:free", "google/gemma-4-31b-it:free"),
@@ -474,9 +545,9 @@ REGISTRY: dict[str, AgentSpec] = {
 
 
 # Agents sold as a flat-fee plan, which a subscription account can classify as a subscription route.
-SUBSCRIPTION_AGENTS = ("claude", "codex", "grok")
+SUBSCRIPTION_AGENTS = ("claude", "codex", "grok", "agy")
 # Every agent with a billing account, in the order the dashboards list them.
-BILLED_AGENTS = ("openclaw", "hermes", "claude", "codex", "grok")
+BILLED_AGENTS = ("openclaw", "hermes", "claude", "codex", "grok", "agy")
 
 
 def redact(argv: list[str], prompt: str) -> list[str]:

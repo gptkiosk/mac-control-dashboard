@@ -197,6 +197,14 @@ export const helpGuides: HelpGuide[] = [
     note: 'MCD works with any mix of agents installed, including only Grok Build. Usage for Grok comes from the runs MCD dispatches; it does not read the CLI\u2019s own session history. Grok is not used as a project planner, and subscription limit notices cover Claude Code and Codex only.',
   },
   {
+    id: 'antigravity-cli', title: 'Use Antigravity CLI (Google AI Pro) as an agent', area: 'Agents',
+    summary: 'Google Antigravity CLI (`agy`) is Google\u2019s terminal coding agent. MCD can run it on a Google AI Pro subscription, next to or instead of any other agent.',
+    keywords: ['agy', 'antigravity', 'google', 'google ai pro', 'gemini', 'agent', 'install', 'login', 'subscription'],
+    steps: ['Install Antigravity CLI from Settings → Agent tools (pinned Google Cloud Storage archive), or run curl -fsSL https://antigravity.google/cli/install.sh | bash on this host.', 'Run agy on this host to sign in with your Google AI Pro subscription (~/.gemini/antigravity-cli/settings.json). MCD never reads your credentials.', 'Open Settings → AI & models → Accounts → Billing & rates, set Antigravity CLI to Subscription and save. Until you do, API-billed dispatch is refused because the CLI has no dollar cap.', 'Choose Antigravity CLI as a task agent, project story agent or fallback. Runs execute inside --sandbox (--mode plan for read tasks, --mode accept-edits for edit tasks).'],
+    links: [{ label: 'Open Billing & rates', to: '/profile?action=billing#accounts' }, { label: 'Open Agents', to: '/agents' }],
+    note: 'MCD works with any mix of agents installed, including only Antigravity CLI. Usage comes from the runs MCD dispatches.',
+  },
+  {
     id: 'subscription-limits', title: 'A Claude or Codex limit was reached', area: 'Costs',
     summary: 'MCD notes when a subscription limit lifts, moves stories to an approved alternate on its own, and lets you send the rest across in one click.',
     keywords: ['limit', 'limit reached', 'session limit', 'usage limit', 'resets', 'quota', 'reroute', 'fallback', 'alternate', 'codex', 'claude', 'resume time'],

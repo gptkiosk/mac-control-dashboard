@@ -40,7 +40,7 @@ class BillingPatch(BaseModel):
     limits: LimitsPatch | None = None
     # Your own price for a media model (USD per image or per second); null clears it and the listed price applies again.
     media_rates: dict[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=160)], float | None] = Field(default_factory=dict, max_length=100)
-    accounts: dict[Literal["openclaw", "hermes", "claude", "codex", "grok"], Account] = Field(
+    accounts: dict[Literal["openclaw", "hermes", "claude", "codex", "grok", "agy"], Account] = Field(
         default_factory=dict, max_length=5
     )
     rates: dict[
@@ -112,7 +112,7 @@ def patch_billing(body: BillingPatch, s: Session = Depends(get_session)):
 def usage_dashboard(
     request: Request,
     period: Literal["24h", "7d", "month"] = "month",
-    agent: Literal["openclaw", "hermes", "claude", "codex", "grok"] | None = None,
+    agent: Literal["openclaw", "hermes", "claude", "codex", "grok", "agy"] | None = None,
     target: str | None = Query(default=None, max_length=160),
     s: Session = Depends(get_session),
 ):

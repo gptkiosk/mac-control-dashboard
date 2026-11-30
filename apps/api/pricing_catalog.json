@@ -455,6 +455,7 @@
       "platform": "Google",
       "source": "google",
       "agents": [
+        "agy",
         "hermes",
         "openclaw"
       ],
@@ -506,6 +507,7 @@
       "platform": "Google",
       "source": "google",
       "agents": [
+        "agy",
         "hermes",
         "openclaw"
       ],
@@ -566,6 +568,7 @@
       "platform": "Google",
       "source": "google",
       "agents": [
+        "agy",
         "hermes",
         "openclaw"
       ],

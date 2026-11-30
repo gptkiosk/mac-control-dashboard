@@ -158,6 +158,11 @@ async function save() {
             Grok Build only runs on a Subscription here. Saving Subscription also means you accept that it sends the
             task and the files it reads to xAI. Runs have telemetry and trace upload off and stay inside a sandbox.
           </p>
+          <p v-if="a.id === 'agy'" class="muted small grok-note">
+            Antigravity CLI only runs on a Subscription (Google AI Pro) here. Install via Agent tools or
+            <code>curl -fsSL https://antigravity.google/cli/install.sh | bash</code>, sign in with <code>agy</code>,
+            and save Subscription so runs stay bounded inside <code>--sandbox</code>.
+          </p>
         </div>
       </div>
       <fieldset v-if="settings" class="limits">
