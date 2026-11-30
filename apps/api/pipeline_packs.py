@@ -40,9 +40,12 @@ VERSION_RE = re.compile(r"^\d{1,4}\.\d{1,4}\.\d{1,4}$")
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,39}$")            # a tool a template requires, as in the store's platform/tools.json
 REQUIRE_KINDS = ("agents", "system_tools", "providers", "checks", "services")
 GUIDE_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,60}\.md$")
+REF_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,79}\.(?:png|jpg|jpeg|webp|gif)$")
 MAX_FILE_BYTES = 40_000
+MAX_REF_BYTES = 2 * 1024 * 1024
+MAX_REF_COUNT = 12
 MAX_FILES = 40
-MAX_ARCHIVE_BYTES = 1_000_000
+MAX_ARCHIVE_BYTES = 10 * 1024 * 1024
 MAX_INDEX_BYTES = 256 * 1024
 MAX_CHANGES = 600                                              # "what's new" text per version
 SOURCE_FILE = "source"
@@ -65,6 +68,20 @@ def _version_tuple(value: str) -> tuple[int, ...]:
     return tuple(int(x) for x in value.split("."))
 
 
+def _ref_matches_ext(name: str, data: bytes) -> bool:
+    import media_references
+    kind = media_references._kind(data)
+    if kind is None:
+        return False
+    ext = Path(name).suffix.lower()
+    return kind == (".jpg" if ext == ".jpeg" else ext)
+
+
+def _entry_limit(name: str) -> int:
+    parts = name.split("/")
+    return MAX_REF_BYTES if (len(parts) >= 2 and parts[-2] == "references") else MAX_FILE_BYTES
+
+
 def validate(files: dict[str, bytes], app_version: str) -> tuple[dict, list[str]]:
     """Check a pack's files (relative path -> bytes). Returns its manifest and every problem found, so one review lists them all."""
     import project_types
@@ -74,13 +91,20 @@ def validate(files: dict[str, bytes], app_version: str) -> tuple[dict, list[str]
     if len(files) > MAX_FILES:
         problems.append(f"A pack holds at most {MAX_FILES} files.")
     for rel, data in files.items():
+        top, _, name = rel.partition("/")
+        is_ref = top == "references" and bool(REF_RE.fullmatch(name))
+        if is_ref:
+            if len(data) > MAX_REF_BYTES:
+                problems.append(f"{rel} is larger than {MAX_REF_BYTES // (1024 * 1024)} MB.")
+            elif not _ref_matches_ext(name, data):
+                problems.append(f"{rel} is not a valid image matching its file extension.")
+            continue
         if len(data) > MAX_FILE_BYTES:
             problems.append(f"{rel} is larger than {MAX_FILE_BYTES // 1000} KB.")
-        top, _, name = rel.partition("/")
         allowed = rel == "pack.json" or (top == "project-types" and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}\.json", name)) \
             or (top == "guides" and GUIDE_RE.fullmatch(name))
         if not allowed:
-            problems.append(f"{rel} is not a file a pack may contain (pack.json, project-types/<id>.json, guides/<name>.md).")
+            problems.append(f"{rel} is not a file a pack may contain (pack.json, project-types/<id>.json, guides/<name>.md, references/<image>).")
     try:
         manifest = json.loads(files["pack.json"].decode("utf-8"))
     except KeyError:
@@ -112,7 +136,7 @@ def validate(files: dict[str, bytes], app_version: str) -> tuple[dict, list[str]
         elif service.get("credential") and service["credential"] not in profiles.PROVIDERS:
             problems.append(f"This pack needs a {service['credential']} credential, which this dashboard cannot store yet. Update the dashboard.")
     lists = {}
-    for key in ("project_types", "guides", "general_guides", "checks", "connectors"):
+    for key in ("project_types", "guides", "general_guides", "checks", "connectors", "references"):
         value = manifest.get(key, [])
         if not isinstance(value, list) or not all(isinstance(x, str) for x in value):
             problems.append(f"{key} must be a list of names.")
@@ -142,6 +166,14 @@ def validate(files: dict[str, bytes], app_version: str) -> tuple[dict, list[str]
             problems.append(f"guides/{name} is missing.")
         elif name in standards.GUIDES:
             problems.append(f"{name} would replace a shipped guide; give it its own name.")
+    if len(lists["references"]) > MAX_REF_COUNT:
+        problems.append(f"A pack may include at most {MAX_REF_COUNT} reference images.")
+    for name in lists["references"]:
+        if not REF_RE.fullmatch(name) or f"references/{name}" not in files:
+            problems.append(f"references/{name} is missing.")
+    extra_refs = {rel for rel in files if rel.startswith("references/")} - {f"references/{r}" for r in lists["references"]}
+    if extra_refs:
+        problems.append("Every reference image must be listed in references: " + ", ".join(sorted(extra_refs)) + ".")
     bad_general = [g for g in lists["general_guides"] if g not in standards.GUIDES]
     if bad_general:
         problems.append("general_guides may only name shipped guides: " + ", ".join(bad_general) + ".")
@@ -269,6 +301,31 @@ def checks_for(type_id: str, settings) -> list[str]:
     return []
 
 
+def references_for(type_id: str, settings) -> list[tuple[str, bytes]]:
+    """Bundled reference images (name, bytes) from the installed pack providing type_id."""
+    if not type_id:
+        return []
+    for pack in installed(settings):
+        m = pack["manifest"]
+        if type_id not in m.get("project_types", []):
+            continue
+        out: list[tuple[str, bytes]] = []
+        refs_dir = pack["path"] / "references"
+        if not refs_dir.is_dir() or refs_dir.is_symlink():
+            return out
+        for name in m.get("references", []):
+            if not REF_RE.fullmatch(name):
+                continue
+            path = refs_dir / name
+            if not path.is_file() or path.is_symlink():
+                continue
+            data = path.read_bytes()
+            if len(data) <= MAX_REF_BYTES and _ref_matches_ext(name, data):
+                out.append((name, data))
+        return out
+    return []
+
+
 def install(settings, files: dict[str, bytes], app_version: str, origin: dict | None = None) -> dict:
     """Validate and install one pack version, then make it active. The previous version stays on disk for a rollback.
     origin is None for the signed store, or the local-import record to keep beside the pack."""
@@ -359,7 +416,7 @@ def read_archive(data: bytes) -> dict[str, bytes]:
                 if name.startswith("/") or ".." in name.split("/"):
                     raise PackError(f"{member.name} is outside the pack.")
                 handle = tar.extractfile(member)
-                files[name] = handle.read(MAX_FILE_BYTES + 1) if handle else b""
+                files[name] = handle.read(_entry_limit(name) + 1) if handle else b""
     except tarfile.TarError:
         raise PackError("The pack archive could not be read.") from None
     return _strip_top(files)
@@ -390,7 +447,7 @@ def _read_zip(data: bytes) -> dict[str, bytes]:
                 if name.startswith("/") or ".." in name.split("/"):
                     raise PackError(f"{name} is outside the pack.")
                 with z.open(m) as handle:
-                    files[name] = handle.read(MAX_FILE_BYTES + 1)
+                    files[name] = handle.read(_entry_limit(name) + 1)
     except zipfile.BadZipFile:
         raise PackError("The pack archive could not be read.") from None
     return files

@@ -686,6 +686,27 @@ def _drop_empty(path):
     except OSError:
         pass
 
+def _seed_pack_references(data, settings):
+    """Copy bundled reference images from the selected template pack into media/references/ without overwriting existing files."""
+    type_id = data.get('project_type') or ''
+    if not type_id:
+        return []
+    import media_references, pipeline_packs
+    refs = pipeline_packs.references_for(type_id, settings)
+    if not refs:
+        return []
+    root = Path(data['working_dir']).expanduser()
+    seeded = []
+    for name, raw in refs:
+        if (media_references.folder(root) / name).exists():
+            continue
+        try:
+            seeded.append(media_references.save(root, name, raw)['path'])
+        except (media_references.ReferenceError_, OSError):
+            continue
+    return seeded
+
+
 def create(s, doc, settings, actor):
     doc, made = use_scratch(doc, settings)
     try: data = validate(doc, settings)
@@ -693,11 +714,15 @@ def create(s, doc, settings, actor):
         _drop_empty(made); raise
     p = Project(document=json.dumps(data), revision=1, state='draft', created_by=actor, created_at=now(), updated_at=now())
     s.add(p); s.flush(); write_brief(p,data); memory(s,p,'decision',f'Project created with story planning bias {data["planning_bias"]}/100. Planning prefers subscriptions; paid API planning requires approval.',actor)
+    seeded = _seed_pack_references(data, settings)
+    if seeded:
+        memory(s, p, 'decision', f'Seeded {len(seeded)} reference image(s) from template pack into media/references/.', actor)
     return p
 
 def save(s, p, doc, revision, settings, actor):
     check_revision(p,revision)
     if p.state in BUSY: fail('This revision is in use. Finish or cancel its work before creating a new project; approved stories are immutable.')
+    prev_type = document(p).get('project_type')
     doc, made = use_scratch(doc, settings)
     try: data = validate(doc,settings)
     except Exception:
@@ -706,6 +731,10 @@ def save(s, p, doc, revision, settings, actor):
     p.document=json.dumps(data); p.revision+=1; p.state='draft'; p.error=None; p.approved_manifest=None; p.pipeline=None
     write_brief(p,data,amendments(s,p))
     memory(s,p,'decision',f'Plan saved as revision {p.revision}; story planning bias {data["planning_bias"]}/100. Preference is advisory; prior approval does not apply.',actor)
+    if data.get('project_type') and data.get('project_type') != prev_type:
+        seeded = _seed_pack_references(data, settings)
+        if seeded:
+            memory(s, p, 'decision', f'Seeded {len(seeded)} reference image(s) from template pack into media/references/.', actor)
 
 def subscription(s, agent):
     return agent in SUBSCRIPTION_AGENTS and billing.config(s)['accounts'][agent]['mode']=='subscription'
