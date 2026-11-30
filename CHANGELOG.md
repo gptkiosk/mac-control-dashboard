@@ -1560,6 +1560,7 @@ Before versioned releases the work was grouped into phases. These notes describe
 [0.6.71]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.70...v0.6.71
 [0.6.70]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.69...v0.6.70
 
+[0.6.93]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.92...v0.6.93
 [0.6.92]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.91...v0.6.92
 [0.6.91]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.90...v0.6.91
 [0.6.90]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.89...v0.6.90
