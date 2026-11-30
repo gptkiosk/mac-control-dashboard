@@ -26,6 +26,12 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 ### Fixed
 - Pressing Escape or clicking outside **New project** no longer discards a form
   you have started without asking. Cancel still closes it at once.
+- Usage on Claude Fable 5.2 and GPT-6.1 Terra is priced. Both were missing from
+  the price catalog, so the Agents page left their records out of the API
+  equivalent and reported them as unpriced. Rates are the providers' published
+  standard prices as checked on 2026-11-30. GPT-6.1 Terra requests above
+  272,000 input tokens use its long-context rates (2x input and cache, 1.5x
+  output for the whole request), as its model page states.
 
 ## [0.6.94] - 2026-11-30
 
