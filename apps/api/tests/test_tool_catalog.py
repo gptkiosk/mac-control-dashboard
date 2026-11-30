@@ -93,7 +93,7 @@ def test_every_pinned_hash_in_the_catalog_has_the_right_shape():
 def test_the_checker_reports_nothing_to_do_when_every_pin_is_current(repo, tmp_path, capsys):
     code = check.main([], src=saved(tmp_path, current_answers()))
     out = capsys.readouterr().out
-    assert code == 0 and out.count("current") == 8 and "newer release" not in out
+    assert code == 0 and out.count("current") == 11 and "newer release" not in out
 
 
 def test_the_checker_proposes_bumps_without_changing_anything(repo, tmp_path, capsys):
@@ -140,15 +140,15 @@ def test_applying_a_hermes_bump_pins_the_new_commit_and_installer_hash(repo, tmp
     answers = current_answers()
     new = "a" * 40
     script = b"#!/bin/bash\n# the new installer\n"
-    answers["https://api.github.com/repos/NousResearch/hermes-agent/releases/latest"] = {"tag_name": "v0.22.1"}
-    answers["https://api.github.com/repos/NousResearch/hermes-agent/commits/v0.22.1"] = {"sha": new}
+    answers["https://api.github.com/repos/NousResearch/hermes-agent/releases/latest"] = {"tag_name": "v0.24.0"}
+    answers["https://api.github.com/repos/NousResearch/hermes-agent/commits/v0.24.0"] = {"sha": new}
     answers[f"https://raw.githubusercontent.com/NousResearch/hermes-agent/{new}/scripts/install.sh"] = script
     assert check.main(["--apply", "hermes"], src=saved(tmp_path, answers)) == 0
     h = json.loads((repo / "tool_catalog.json").read_text())["tools"]["hermes"]
-    assert (h["version"], h["tag"], h["commit"]) == ("0.22.1", "v0.22.1", new)
+    assert (h["version"], h["tag"], h["commit"]) == ("0.24.0", "v0.24.0", new)
     assert h["script"] == {"url": f"https://raw.githubusercontent.com/NousResearch/hermes-agent/{new}/scripts/install.sh",
                            "sha256": hashlib.sha256(script).hexdigest(), "size": len(script)}
-    assert h["check"]["expect"] == "0.22.1"
+    assert h["check"]["expect"] == "0.24.0"
 
 
 def test_applying_a_node_bump_takes_the_hash_from_the_publishers_shasums(repo, tmp_path):

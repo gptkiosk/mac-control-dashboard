@@ -453,7 +453,7 @@ def test_the_plan_confirmation_shows_exact_versions_commands_disk_and_memory(cfg
     text = "\n".join(p["commands"])
     assert "download https://nodejs.org/dist/v24.22.3/node-v24.22.3-linux-arm64.tar.xz" in text
     assert "SHASUMS256.txt" in text and "npm ci --ignore-scripts" in text
-    assert [d["sha256"] for d in p["downloads"]] == ["dbabf7a1cbf947e6059ffad2c27b80041db97dea1e553b62afdee7f13fca336e"]
+    assert [d["sha256"] for d in p["downloads"]] == ["6e51a2ada00f0011cc266f65d98922b403d7ad88f809ca2aa615a5fe1ce6e86c"]
     assert p["disk"] == {"free_mb": 15000, "required_mb": 850, "min_free_mb": 2048, "headroom_mb": 512}
     assert p["memory"]["total_mb"] == 3880 and p["memory"]["available_mb"] == 3100
     assert p["login"]["command"] == "openclaw onboard"
@@ -602,12 +602,12 @@ def test_update_keeps_the_old_version_for_rollback_and_rollback_is_a_link_flip(c
 def test_only_current_and_previous_are_kept_after_updates(cfg, catalog):
     run(cfg, catalog, "codex", "install")
     cat = catalog
-    for v in ("0.173.0", "0.164.0"):
+    for v in ("0.173.0", "0.174.0"):
         cat = bump(cfg, "codex", v)
         run(cfg, cat, "codex", "update", ops=FakeOps(cat))
     view = ti.installed_view(cfg, "codex")
-    assert [x["version"] for x in view["versions"]] == ["0.173.0", "0.164.0"]
-    assert (view["current"]["version"], view["previous"]["version"]) == ("0.164.0", "0.173.0")
+    assert [x["version"] for x in view["versions"]] == ["0.173.0", "0.174.0"]
+    assert (view["current"]["version"], view["previous"]["version"]) == ("0.174.0", "0.173.0")
 
 
 def test_a_rollback_target_that_fails_its_check_puts_the_current_version_back(cfg, catalog):
