@@ -28,9 +28,9 @@ planned or sent; the planner picker therefore shows a fixture notice.
 
 Checked: the four steps and their Needs you / ready states, highlighted required
 answers against template-filled settings, setting guidance and ranges, the
-missing-items list on the last step, and Back/Next. Not checked in a browser:
-reference-image staging, light theme and phone width. No API, provider, prompt
-or runtime policy change.
+missing-items list on the last step, Back/Next, light and dark themes, and the
+375px layout with no sideways scroll. Not checked in a browser: reference-image
+staging. No API, provider, prompt or runtime policy change.
 
 ## 0.6.91 template-store preview (2026-11-02)
 
