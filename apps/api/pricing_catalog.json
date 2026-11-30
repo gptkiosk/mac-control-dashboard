@@ -58,7 +58,10 @@
       "cached": 0.05,
       "write": 1.25,
       "write_1h": 1.25,
-      "max_input": 272000,
+      "max_input": null,
+      "long_after": 272000,
+      "long_input_multiplier": 2,
+      "long_output_multiplier": 1.5,
       "verified": "2026-11-30"
     },
     "gpt-6-astra": {
