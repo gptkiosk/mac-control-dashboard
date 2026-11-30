@@ -30,6 +30,9 @@ project (replanning, pausing, exporting, closing, deleting) is under **More** in
 3. Edit the returned visual map. Add phases and child stories, drag nodes, use Arrange or
    Fit map, and choose each story's instructions, scope, definition of done, agent, model,
    Read/Edit mode, OpenClaw target and prerequisites. Circular links are refused.
+   A story needs a title, instructions, a definition of done and a scope before the plan
+   can be submitted. Stories still missing one are listed above the map and marked
+   **Needs details**; selecting one highlights the empty fields.
 4. Add ordered **Model route** alternatives where appropriate. They are part of the
    reviewed revision, never generated dynamically from a failure. Choose execution mode.
 5. **Review & submit** is four short steps: Summary, Checks, Stories and Approve. A step
@@ -41,7 +44,9 @@ project (replanning, pausing, exporting, closing, deleting) is under **More** in
    It then freezes this revision, working branch, assignments and routes.
    Hermes returns a dependency-respecting order. MCD creates those board stories once.
    Board edits/dependency changes/deletion cannot bypass the project approval.
-6. **Stories & runs** links to actual task evidence. Successful runs stop in Review.
+6. **Stories & runs** lists the stories that need you first, then running, in review,
+   waiting and done, and says why a story is waiting. Rarer choices such as retrying on
+   another route are under **Other actions**. It links to actual task evidence. Successful runs stop in Review.
    Verify the definition of done, edit the handoff summary and accept it. Human stories
    need a verified operator summary. Dependencies wait for acceptance, rather than merely
    successful process exit. Pause dispatch blocks new stories; current runs can finish.

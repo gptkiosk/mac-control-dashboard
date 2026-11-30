@@ -30,6 +30,19 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
   Stories, Approve (planning has two). It opens on Checks when the standards
   check fails, lists stories missing a scope or definition of done first, and
   the last step says what still stops submission. The approvals are unchanged.
+- **Stories & runs** groups a project's stories by what to look at first: Needs
+  you, Running, In review, Waiting, then Done, with a one-line count at the top.
+  Planning tasks and attempts replaced by a replan are folded away below.
+- Each story shows a colored status chip and, where there is one, the reason it
+  is waiting or was reported unfinished. A row keeps one main action; rarer ones
+  (retry on another route, rerun, accept anyway) are under **Other actions**.
+- The story editor on the planning map groups its fields under What to do, How
+  it is checked, Who runs it and Order, with a short hint on instructions,
+  definition of done and scope.
+- A plan that is still being edited says which stories are not ready to submit
+  and what each is missing, with a link to the story. Those stories are marked
+  **Needs details** on the map and the empty fields are highlighted in the
+  editor, instead of the gap being reported only when you submit.
 
 ### Fixed
 - Pressing Escape or clicking outside **New project** no longer discards a form

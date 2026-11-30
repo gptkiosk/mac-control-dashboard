@@ -314,7 +314,7 @@ it('previews the saved output and requires document review before sending its ha
  const writes=f.mock.calls.filter(([u,init])=>(init?.method??'GET')!=='GET'&&u!=='/api/keys/check'&&u!=='/api/routes/preview')
  expect(writes).toHaveLength(1)
  expect(JSON.parse(String(writes[0]![1]?.body)).output_sha256).toBe(output.sha256)
- expect(w.text()).toContain('STORY · Done');w.unmount()
+ expect(w.get('[data-testid=work-group-done]').text()).toContain('Done');w.unmount()
 })
 
 it('opens the exact output review from the task board without submitting approval',async()=>{
@@ -566,4 +566,51 @@ it('points a running project at Stories & runs and a paused one at Resume dispat
  const paused=await setup('paused')
  expect(paused.w.get('[data-testid=path-action]').text()).toBe('Resume dispatch');expect(paused.w.get('[data-testid=project-path]').text()).toContain('Dispatch is paused.')
  paused.w.unmount()
+})
+
+it('groups stories by what needs the person first, explains why a story waits, and keeps rarer actions in a menu',async()=>{
+ const base={role:'story',revision:1,agent:'codex',model:'m'}
+ const tasks=[
+  {...base,card_id:5,node_key:'a',title:'Queued behind another',column:'queued',blocked_by:[6]},
+  {...base,card_id:6,node_key:'b',title:'Reported unfinished',column:'failed',run_id:9,run_stage:'failed',incomplete_reason:'Two sections are missing.',retry_routes:[{agent:'claude',model:'claude-haiku-5-5'}]},
+  {...base,card_id:7,node_key:'c',title:'Finished',column:'done',run_id:8,run_stage:'succeeded'},
+  {...base,card_id:8,node_key:'d',title:'Old attempt',column:'failed',superseded:true},
+  {...base,card_id:9,node_key:'p',role:'planning',title:'Plan the work',column:'done'},
+ ] as never as import('@/lib/projects').ProjectTask[]
+ const {w}=await setup('active',tasks)
+ await w.findAll('nav.tabs button').find(b=>b.text()==='Stories & runs')!.trigger('click');await flushPromises()
+ expect(w.findAll('.work-group').map(g=>g.attributes('data-testid'))).toEqual(['work-group-needs','work-group-waiting','work-group-done','work-group-planning','work-group-superseded'])
+ expect(w.get('[data-testid=work-summary]').text()).toBe('1 needs you · 1 waiting · 1 done')
+ const needs=w.get('[data-testid=work-group-needs]')
+ expect(needs.text()).toContain('#6 Reported unfinished');expect(needs.get('.status-chip').text()).toBe('Failed')
+ expect(needs.get('[data-testid=work-reason]').text()).toBe('Reported unfinished: Two sections are missing.')
+ expect(needs.findAll('.work-actions > button').map(b=>b.text())).toEqual(['Retry same story'])                       // one main action in the row
+ expect(needs.findAll('.more-actions button').map(b=>b.text())).toEqual(['Retry with Claude · claude-haiku-5-5','Accept anyway…'])
+ expect(w.get('[data-testid=work-group-waiting] [data-testid=work-reason]').text()).toBe('Waiting for #6 to be accepted.')
+ expect(w.get('[data-testid=work-group-planning]').element.tagName).toBe('DETAILS')                                    // background detail stays folded
+ expect(w.get('[data-testid=work-group-superseded]').findAll('button')).toHaveLength(0)
+ w.unmount()
+})
+
+it('says which stories are not ready to submit, marks them on the map and in the editor, and clears as they are filled in',async()=>{
+ const {w}=await setup('review')
+ expect(w.find('[data-testid=story-gaps]').exists()).toBe(true)                                   // the fixture story has no instructions, definition of done or scope
+ expect(w.get('[data-testid=story-gaps]').text()).toContain('Bounded implementation: instructions, definition of done, scope')
+ expect(w.findAll('[data-testid=node-gap]')).toHaveLength(1)
+ await w.get('[data-testid=story-gaps] button').trigger('click')
+ const editor=w.get('.node-editor')
+ expect(editor.findAll('.editor-group').map(h=>h.text())).toEqual(['What to do','How it is checked','Who runs it','Order'])
+ expect(editor.findAll('.needs-you')).toHaveLength(3)
+ const areas=editor.findAll('textarea')
+ await areas[0]!.setValue('Do the bounded work.');await areas[1]!.setValue('The check passes.')
+ expect(w.get('[data-testid=story-gaps]').text()).toContain('Bounded implementation: scope')
+ await areas[2]!.setValue('Only its own files.')
+ expect(w.find('[data-testid=story-gaps]').exists()).toBe(false);expect(w.findAll('[data-testid=node-gap]')).toHaveLength(0);expect(editor.findAll('.needs-you')).toHaveLength(0)
+ w.unmount()
+})
+
+it('does not mark stories as needing details once the plan is approved and locked',async()=>{
+ const {w}=await setup('active')
+ expect(w.find('[data-testid=story-gaps]').exists()).toBe(false);expect(w.findAll('[data-testid=node-gap]')).toHaveLength(0)
+ w.unmount()
 })
