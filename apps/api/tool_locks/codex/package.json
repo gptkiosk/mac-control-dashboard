@@ -4,6 +4,6 @@
   "private": true,
   "description": "Pinned install of @openai/codex for the dashboard's Agent tools panel. Bumped only by scripts/tools/check.py.",
   "dependencies": {
-    "@openai/codex": "0.162.1"
+    "@openai/codex": "0.172.0"
   }
 }

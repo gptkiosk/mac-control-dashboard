@@ -102,8 +102,16 @@ def newest(src: Source, catalog: dict) -> dict:
             found[cid] = {"version": latest_npm(src, comp["package"])}
         elif comp["installer"] == "binary":
             found[cid] = {"version": src.text("https://x.ai/cli/stable").decode().strip()}
-        else:
+        elif comp["installer"] == "pinned-script":
             found[cid] = latest_hermes(src)
+        elif cid == "agy":
+            try:
+                manifest = src.json("https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/darwin_arm64.json")
+                found[cid] = {"version": str(manifest.get("version") or comp["version"])}
+            except OSError:
+                found[cid] = {"version": comp["version"]}
+        else:
+            found[cid] = {"version": comp["version"]}
     found["node"] = latest_node(src, catalog["runtimes"]["node"]["version"])
     return found
 
