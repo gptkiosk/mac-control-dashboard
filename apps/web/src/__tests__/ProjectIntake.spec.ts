@@ -41,7 +41,18 @@ it('names the required answers still missing, highlights only those, and shows a
  expect(w.emitted('missing')!.at(-1)![0]).toEqual(['Subject','Reading level'])
  expect(w.findAll('.needs-you').map(n=>n.get('span').text().split(' (required)')[0])).toEqual(['Subject','Reading level'])   // defaults and optional answers are not highlighted
  const hints=w.findAll('.hint').map(h=>h.text())
- expect(hints).toContain('Allowed: 1 to 12.');expect(hints).toContain('How deep the unit goes. Allowed: 1 to 5.')    // a prompt that repeats its label is not shown twice
+ expect(hints).toEqual(['1 to 12','How deep the unit goes.','1 to 5'])                                  // a range tag per number; a prompt that repeats its label is not shown twice
  await w.setProps({modelValue:{subject:'Forces',level:'adult'}})
  expect(w.emitted('missing')!.at(-1)![0]).toEqual([]);expect(w.findAll('.needs-you')).toHaveLength(0)
+})
+
+it('offers a choice setting in the themed dropdown and saves what is picked',async()=>{
+ stubFetch(()=>({body:intake}))
+ const w=mount(ProjectIntake,{props:{projectType:'demo',modelValue:{subject:'Forces'}},attachTo:document.body})
+ await flushPromises()
+ const control=w.get('fieldset.settings [role=combobox]')
+ expect(control.attributes('aria-label')).toBe('Reading level');expect(control.text()).toContain('Choose…')
+ await w.get('fieldset.settings select').setValue('adult')
+ expect(w.emitted('update:modelValue')!.at(-1)![0]).toEqual({subject:'Forces',level:'adult'})
+ w.unmount()
 })

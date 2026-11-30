@@ -17,6 +17,9 @@ const intake: Record<string, unknown[]> = {
     { id: 'episode', label: 'Episode number', prompt: 'Which episode of the series this is.', type: 'integer', min: 1, max: 200, default: 3, required: false },
     { id: 'step', label: 'Basement step', prompt: 'How far down the thirteen-step arc this episode sits.', type: 'integer', min: 1, max: 13, default: 10, required: false },
     { id: 'dial', label: 'Illustration color dial', prompt: 'How much colour the illustrations carry.', type: 'choice', options: ['monochrome', 'flicker (one small bloom of color)', 'pastel'], default: 'flicker (one small bloom of color)', required: false },
+    { id: 'art', label: 'Art source', prompt: 'Where the pictures are made. A generator makes candidates after you approve the spend; the others give you prompts to run yourself.', type: 'choice', options: ['Generator in Media studio', 'Prompts for tool A', 'Prompts for tool B', 'existing images only'], default: 'Generator in Media studio', required: false },
+    { id: 'header', label: 'Header picture', prompt: 'Reuse the default banner or make a new 2:1 header.', type: 'choice', options: ['reuse default banner', 'new 2:1 header'], default: 'reuse default banner', required: false },
+    { id: 'inline', label: 'Inline pictures', prompt: 'How many illustrations sit in the text.', type: 'integer', min: 1, max: 4, default: 1, required: false },
     { id: 'audience', label: 'Who is it for?', prompt: 'Who will read it?', required: false },
   ],
   'local-website': [

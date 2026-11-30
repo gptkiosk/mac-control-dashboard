@@ -18,7 +18,7 @@ it('offers the types, suggests one for a matching brief and uses it on request',
   await vi.advanceTimersByTimeAsync(700); await flushPromises()
   expect(w.text()).toContain('This looks like a Website property')
   expect(JSON.parse(String(calls(f, 'POST', '/api/project-types/suggest')[0]![1]?.body)).text).toContain('dark mode')
-  await w.get('button').trigger('click')
+  await w.findAll('button').find(b => b.text() === 'Use that type')!.trigger('click')
   expect(w.emitted('update:modelValue')![0]).toEqual(['website-property'])
   await w.get('select').setValue('web-app')
   expect(w.emitted('update:modelValue')![1]).toEqual(['web-app'])
