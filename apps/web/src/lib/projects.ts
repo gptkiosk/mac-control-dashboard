@@ -16,7 +16,7 @@ export interface ProjectDocument {
   story_route?: { agent: ProjectNode['assignee']; model: string } | null
   route_policy?: import('./routes').Policy | null   // null or absent: same as the app route policy; a project can only narrow it
   intake_answers?: Record<string, string>
-  project_type?: string | null; planner_agent: 'auto' | 'claude' | 'codex' | 'grok' | 'agy' | 'hermes' | 'openclaw'; planner_model: string; planning_bias: number; dispatch_mode: 'sequential' | 'parallel'; nodes: ProjectNode[]
+  project_type?: string | null; planner_agent: 'auto' | 'claude' | 'codex' | 'grok' | 'agy' | 'hermes' | 'openclaw'; planner_model: string; coordinator_agent?: 'auto' | 'claude' | 'codex' | 'grok' | 'agy' | 'hermes' | 'openclaw'; coordinator_model?: string; planning_bias: number; dispatch_mode: 'sequential' | 'parallel'; nodes: ProjectNode[]
 }
 export interface ProjectTask { queued_route_blocker?: string | null; queued_route_options?: {agent: 'claude' | 'codex'; model: string}[]; blocked_by?: number[]; working_dir?: string; agent?: string; model?: string; mode?: 'read'|'edit'; incomplete_reason?: string | null; card_id: number; node_key: string; role: string; revision: number; column: string; title: string; run_id: number | null; run_stage: string | null; superseded?: boolean; planning_retry_routes?: {agent: ProjectNode['assignee']; model: string}[]; retry_routes?: ProjectNode['routes']; free_retry_routes?: { agent: 'openclaw'; model: string; agent_target: string }[]; paid_retry_routes?: { agent: 'openclaw'; model: string; agent_target: string }[]; low_cost_routes?: { agent: 'claude' | 'codex'; model: string }[]; output_approval?: { run_id: number; path: string; plan: string } | null }
 export interface Memory { id: number; kind: string; text: string; actor: string; card_id: number | null; run_id: number | null; created_at: number }
@@ -47,7 +47,7 @@ export interface ProjectTotals extends TotalsBucket {
 }
 export interface ProjectSummary { id: number; title: string; state: string; revision: number; updated_at: number }
 export function emptyProject(working_dir = ''): ProjectDocument {
-  return { title: '', brief: '', constraints: '', working_dir, planner_agent: 'auto', planner_model: '', planning_bias: 50, dispatch_mode: 'sequential', nodes: [] }
+  return { title: '', brief: '', constraints: '', working_dir, planner_agent: 'auto', planner_model: '', coordinator_agent: 'auto', coordinator_model: '', planning_bias: 50, dispatch_mode: 'sequential', nodes: [] }
 }
 export function newNode(kind: 'phase' | 'story', index: number, parent: string | null = null, _planningBias = 50, _openclawTarget = ''): ProjectNode {
   return { key: crypto.randomUUID(), kind, title: kind === 'phase' ? 'New phase' : 'New story', description: '', acceptance: '', scope: '', parent,

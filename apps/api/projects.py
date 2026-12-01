@@ -1029,15 +1029,22 @@ def policy_planner_default(s,settings,p):
 
 
 def policy_coordinator(s,settings,p,delegate):
-    """The Coordinator route under the route policy. A Coordinator default set in a policy is used when it is allowed; otherwise the assigned
+    """The Coordinator route under the route policy. A route the project names for its Coordinator comes first, then a Coordinator default
+    set in a policy, each when it is allowed (either may be a membership route on another agent); otherwise the assigned
     Coordinator keeps its own configured model when the policy allows it, and else the first allowed Coordinator route (paid API last). The model
     is pinned per run and never written into the agent's own configuration. Refuses with the reason when no Coordinator route is allowed."""
     import route_catalog, route_policy
     managed,_=route_policy.load_managed(settings);app,_=route_policy.load_app(s,settings);project=route_policy.load_project(document(p))
-    chosen=next((x.defaults['coordinator'] for x in (project,app,managed) if x is not None and x.defaults.get('coordinator')),None)
-    if chosen and chosen.runtime==delegate['agent'] and route_policy.allowed(s,settings,chosen.runtime,chosen.model,'coordinator',p,unknown_ok=True) is None:
-        return {'agent':chosen.runtime,'model':chosen.model}
     import route_reliability
+    d=document(p)
+    if d.get('coordinator_agent') not in (None,'auto') and d.get('coordinator_model'):
+        # The project names its own Coordinator route. Used when the policy allows it; otherwise planning falls through to the app's.
+        if (route_policy.allowed(s,settings,d['coordinator_agent'],d['coordinator_model'],'coordinator',p,unknown_ok=True) is None
+                and route_reliability.withdrawn_free(s,d['coordinator_agent'],d['coordinator_model']) is None):
+            return {'agent':d['coordinator_agent'],'model':d['coordinator_model']}
+    chosen=next((x.defaults['coordinator'] for x in (project,app,managed) if x is not None and x.defaults.get('coordinator')),None)
+    if chosen and route_policy.allowed(s,settings,chosen.runtime,chosen.model,'coordinator',p,unknown_ok=True) is None:
+        return {'agent':chosen.runtime,'model':chosen.model}
     why=(route_policy.allowed(s,settings,delegate['agent'],delegate['model'],'coordinator',p,unknown_ok=True)
         or route_reliability.withdrawn_free(s,delegate['agent'],delegate['model']))
     if why is None:

@@ -141,8 +141,10 @@ def layers(managed, app, project, feature):
 
 def reason(route, managed, app, project, feature, coordinator=None, unknown_ok=False):
     """The first reason a route is not allowed for this feature, or None when every scope allows it. `coordinator` is the runtime that holds
-    the Coordinator role (Settings → AI & models → Coordinator, Hermes by default); only it can run Coordinator work."""
-    if feature == 'coordinator' and coordinator and route['runtime'] != coordinator:
+    the Coordinator role (Settings → AI & models → Coordinator, Hermes by default). It runs Coordinator work, as may a membership route."""
+    # The assigned Coordinator agent runs Coordinator work, and so may a membership route the operator picks for it: a membership has no
+    # per-call charge and does not depend on a free model staying available. Every other route on another agent is refused.
+    if feature == 'coordinator' and coordinator and route['runtime'] != coordinator and route.get('cost_class') != 'subscription':
         return f'The Coordinator is {coordinator} (Settings → AI & models → Coordinator)'
     for scope, f in layers(managed, app, project, feature):
         why = check(route, f, scope, unknown_ok)

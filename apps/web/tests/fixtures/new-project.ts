@@ -38,6 +38,15 @@ window.fetch = async (input, init) => {
     case '/api/agents': return json({ agents: [{ id: 'claude', name: 'Claude Code', available: true, default_model: null }, { id: 'codex', name: 'Codex', available: true, default_model: null }] })
     case '/api/profile': return json({ discord_linked: false, preferences: { planning_bias: 50, notify_plans: false, working_dir: '/fixture/scratch' } })
     case '/api/roles': return json({ delegator: 'hermes', revision: 'f'.repeat(64) })
+    case '/api/routes': {
+      // Synthetic route lists for the Coordinator and Planner pickers: a free route, two memberships, nothing paid.
+      const feature = url.searchParams.get('feature') || 'planner'
+      const reliability = { attempts: 0, failures: 0, recent_failures: 0, persistent: false }
+      const row = (runtime: string, model: string, provider: string, cost_class: string) => ({ runtime, target: '', model, provider, cost_class, ready: true, listed_price: null, reliability })
+      const allowed = [row('claude', 'claude-haiku-5-5', 'anthropic', 'subscription'), row('codex', 'gpt-6-luna', 'openai', 'subscription'), ...(feature === 'coordinator' ? [row('hermes', 'vendor/synthetic:free', 'openrouter', 'free')] : [])]
+      return json({ feature, label: feature === 'coordinator' ? 'Coordinator' : 'Planner', default: feature === 'coordinator' ? { runtime: 'hermes', model: 'vendor/synthetic:free' } : null, default_note: null,
+        default_source: feature === 'coordinator' ? 'configured' : null, allowed, hidden: [], empty_reason: null, scope: { managed: false, managed_error: null, app_saved: true, project: null } })
+    }
     case '/api/project-types': return json({ types })
     case '/api/project-types/suggest': return json({ suggested: null })
     case '/api/projects/coordinator':

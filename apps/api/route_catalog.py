@@ -133,6 +133,10 @@ def _fallback_default(s, settings, feature, project):
         d = _document(project)
         if d.get('planner_agent') not in (None, 'auto') and d.get('planner_model'):
             return {'runtime': d['planner_agent'], 'model': d['planner_model']}
+    if feature == 'coordinator' and project is not None:
+        d = _document(project)
+        if d.get('coordinator_agent') not in (None, 'auto') and d.get('coordinator_model'):
+            return {'runtime': d['coordinator_agent'], 'model': d['coordinator_model']}
     if feature == 'coordinator':
         import native_routes
         model = native_routes.read(settings).get('hermes', {}).get('default')
@@ -156,6 +160,16 @@ def for_feature(s, settings, feature, project=None, draft=_SAVED):
             None if route['ready'] else 'Not installed: install it in Agent tools') or route_reliability.withdrawn_free(s, route['runtime'], route['model'])
         (hidden if why else allowed).append({**route, **({'hidden_because': why} if why else {})})
     allowed.sort(key=lambda r: rp.cost_rank(r['cost_class']))   # stable: membership, free, then paid API last
+    if feature == 'coordinator':
+        # Coordinator work is short and frequent. When no route is named for it, the low-cost membership models come first (they do not
+        # depend on a free model staying available), then the assigned Coordinator agent's own routes, then other memberships; paid API last.
+        def order(r):
+            if r['cost_class'] == 'paid' or r['cost_class'] is None:
+                return 3
+            if r['cost_class'] == 'subscription' and (r['runtime'], r['model']) in LOW_COST_COORDINATORS:
+                return 0
+            return 1 if r['runtime'] == coordinator else 2
+        allowed.sort(key=order)
     default, default_note, source = None, None, None
     for name, scope_policy in (('project', project_policy), ('app', app), ('managed', managed)):
         choice = scope_policy.defaults.get(feature) if scope_policy is not None else None
@@ -184,6 +198,7 @@ def for_feature(s, settings, feature, project=None, draft=_SAVED):
 
 # Reasons that only say the policy removed a route. Any other reason (not installed, a cost class switched off, an unreviewed price) is the
 # actionable one, so the nearest such route is named first.
+LOW_COST_COORDINATORS = (('claude', 'claude-haiku-5-5'), ('codex', 'gpt-6-luna'))
 FILTERED = ('not an allowed provider', 'is not allowed', 'provider varies', 'The Coordinator is', 'not in the allowed models', 'is blocked')
 
 

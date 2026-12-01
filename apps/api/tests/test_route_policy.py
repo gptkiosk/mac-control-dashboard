@@ -74,7 +74,9 @@ def test_unreviewed_price_counts_as_paid_except_while_planning():
     assert rp.reason(unknown, None, rp.Policy(cost=rp.Cost(paid=True)), None, 'chat') is None
     assert rp.reason(unknown, None, rp.Policy(), None, 'planner', unknown_ok=True) is None
     assert rp.reason(unknown, None, rp.Policy(providers=['anthropic']), None, 'planner', unknown_ok=True) == 'App policy: xai is not an allowed provider'
-    assert rp.reason(route('grok', 'grok-4.6'), None, rp.Policy(), None, 'coordinator', 'hermes') == 'The Coordinator is hermes (Settings → AI & models → Coordinator)'
+    # Coordinator work runs on the assigned Coordinator agent or on a membership route; a free or paid route on another agent is refused.
+    assert rp.reason(route('grok', 'grok-4.6'), None, rp.Policy(), None, 'coordinator', 'hermes') is None
+    assert rp.reason(route('openclaw', 'openrouter/vendor/x:free', 'free'), None, rp.Policy(), None, 'coordinator', 'hermes') == 'The Coordinator is hermes (Settings → AI & models → Coordinator)'
     assert rp.reason(route('codex', 'gpt-6.1-sol'), None, rp.Policy(), None, 'coordinator', 'codex') is None
 
 
@@ -141,7 +143,7 @@ def test_grok_policy_leaves_one_clear_path_for_every_feature(app):
     assert coordinator['default'] == {'runtime': 'hermes', 'model': 'x-ai/grok-4.5'}
     assert 'openrouter/free' in coordinator['default_note'] and 'provider varies' in coordinator['default_note']
     hidden = {(r['runtime'], r['model']): r['hidden_because'] for r in coordinator['hidden']}
-    assert hidden[('grok', 'grok-4.6')] == 'The Coordinator is hermes (Settings → AI & models → Coordinator)'
+    assert hidden[('grok', 'grok-4.6')] == 'App policy: membership routes are off'   # this lockdown keeps the Coordinator on paid API only
     planner_hidden = {(r['runtime'], r['model']): r['hidden_because'] for r in c.get('/api/routes', params={'feature': 'planner'}).json()['hidden']}
     assert planner_hidden[('hermes', 'x-ai/grok-4.6')] == 'App policy: paid API is off (price not reviewed, so it counts as paid)'
 
@@ -152,7 +154,7 @@ def test_nothing_allowed_says_why(app):
     body = c.get('/api/routes', params={'feature': 'coordinator'}).json()
     assert body['allowed'] == [] and body['default'] is None
     # The nearest route is named with its actionable reason, not the policy filter that removed the rest.
-    assert body['empty_reason'] == 'No Coordinator route is allowed. Nearest: Hermes · x-ai/grok-4.5: App policy: paid API is off (price not reviewed, so it counts as paid).'
+    assert body['empty_reason'] == 'No Coordinator route is allowed. Nearest: Grok Build · grok-4.6: App policy: membership routes are off.'
 
 
 def test_managed_policy_cannot_be_widened_and_fails_closed(app):
@@ -336,9 +338,14 @@ def test_preview_shows_an_unsaved_project_policy_and_saves_nothing(app):
     body = {'features': ['coordinator', 'planner'], 'project_id': None,
             'policy': rp.Policy(providers=['anthropic', 'openai'], runtimes=['claude', 'codex', 'hermes'], cost=rp.Cost(free=False, membership=True, paid=False)).model_dump()}
     out = client.post('/api/routes/preview', json=body).json()
-    # Hermes reaches Anthropic and OpenAI models only through paid API, and openrouter/free is a router: the Coordinator has nothing.
-    assert out['coordinator']['allowed'] == [] and out['coordinator']['scope']['project'] == 'narrowed'
-    assert 'No Coordinator route is allowed' in out['coordinator']['empty_reason']
+    # Hermes reaches Anthropic and OpenAI models only through paid API, and openrouter/free is a router, so Hermes has no route here. The
+    # Coordinator can still run on the memberships this policy allows, low-cost model first.
+    allowed = out['coordinator']['allowed']
+    assert {r['runtime'] for r in allowed} <= {'claude', 'codex'} and out['coordinator']['scope']['project'] == 'narrowed'
+    assert (allowed[0]['runtime'], allowed[0]['model']) == ('claude', 'claude-haiku-5-5') and out['coordinator']['empty_reason'] is None
+    membership_off = rp.Policy(providers=['anthropic', 'openai'], runtimes=['claude', 'codex', 'hermes'], cost=rp.Cost(free=False, membership=False, paid=False)).model_dump()
+    none = client.post('/api/routes/preview', json={**body, 'policy': membership_off}).json()
+    assert none['coordinator']['allowed'] == [] and 'No Coordinator route is allowed' in none['coordinator']['empty_reason']
     assert ('codex', 'gpt-6.1-sol') in keys(out['planner']['allowed'])
     # Paid API for the Coordinator only, as the project dialog writes it, gives it a route when the app allows paid API.
     assert client.patch('/api/routes/policy/cost', json={'paid': True}).status_code == 200

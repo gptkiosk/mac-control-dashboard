@@ -11,6 +11,16 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 ## [Unreleased]
 
 ### Changed
+- The Coordinator route can be chosen. **Project routes** (Change…) and the
+  planning options in **New project** have a Coordinator picker beside the
+  Planner, so a project can run its Coordinator on a membership model such as
+  Claude Haiku instead of the assigned Coordinator agent's own model. Automatic
+  keeps the app's Coordinator.
+- Coordinator work may run on a membership route as well as on the assigned
+  Coordinator agent. A free or paid route on another agent is still refused,
+  and a policy that turns memberships off for the Coordinator still applies.
+  When the Coordinator's own model is not allowed or was withdrawn, the
+  low-cost membership models (Claude Haiku, Codex Luna) are tried first.
 - The **New project** steps are tidier. Template details is split into **Your
   answers** and **Template settings**, each setting shows its purpose above the
   control and its allowed range as a small tag, and short number settings sit

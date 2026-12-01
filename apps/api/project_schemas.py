@@ -79,6 +79,9 @@ class Document(Strict):
     working_dir: str = Field(min_length=1, max_length=500)
     planner_agent: Literal['auto', 'claude', 'codex', 'grok', 'agy', 'hermes', 'openclaw'] = 'auto'
     planner_model: str = Field(default='', max_length=120)
+    # The Coordinator route for this project. 'auto' keeps the app's Coordinator (the assigned Coordinator agent and its own model).
+    coordinator_agent: Literal['auto', 'claude', 'codex', 'grok', 'agy', 'hermes', 'openclaw'] = 'auto'
+    coordinator_model: str = Field(default='', max_length=120)
     planning_bias: int = Field(default=DEFAULT_PLANNING_BIAS, ge=0, le=100, strict=True)
     dispatch_mode: Literal['sequential','parallel'] = 'sequential'
     # The kind of project (see project_types.py). Optional: a project without one is planned exactly as before.

@@ -222,7 +222,8 @@ describe('ProjectRouteStrip', () => {
     const w = mount(ProjectRouteStrip, { props: { projectId: 3, plannerAgent: 'codex', plannerModel: 'gpt-6.1-sol', routePolicy: null }, global: { stubs } })
     await vi.runAllTimersAsync(); await flushPromises()
     await w.get('[data-testid="change-routes"]').trigger('click'); await flushPromises()
-    expect(w.get('[data-testid="dialog-coordinator"]').text()).toContain('reaches models through free or paid API, never a membership')
+    expect(w.get('[data-testid="dialog-coordinator"]').text()).toContain('Pick a membership model such as Claude Haiku')
+    expect(w.get('[data-testid="dialog-coordinator"] [role=combobox]').attributes('aria-label')).toBe('Coordinator route')   // selectable, not a fixed line
     await w.get('[data-testid="narrow"]').setValue(true)
     await w.get('[data-testid="project-provider-xai"]').setValue(false)
     await vi.advanceTimersByTimeAsync(300); await flushPromises()
@@ -232,10 +233,28 @@ describe('ProjectRouteStrip', () => {
     expect(w.find('[data-testid="coordinator-warning"]').exists()).toBe(false)
     await w.get('[data-testid="apply-routes"]').trigger('submit')
     expect(w.emitted('planner')?.[0]).toEqual([{ agent: 'codex', model: 'gpt-6.1-sol' }])
+    expect(w.emitted('coordinator')?.[0]).toEqual([{ agent: 'auto', model: '' }])                                             // untouched: the app's Coordinator
     const policy = w.emitted('policy')?.[0]?.[0] as Policy
     expect(policy.providers).not.toContain('xai')
     expect(policy.features.coordinator?.cost).toEqual({ free: true, membership: false, paid: true })
     expect(policy.features.coordinator?.providers).toEqual(policy.providers)
+    vi.useRealTimers()
+  })
+  it('lets a project pick its own Coordinator route and shows it on the strip', async () => {
+    vi.useFakeTimers()
+    stub({ app: { ...emptyPolicy(), cost: { free: true, membership: true, paid: true } } })
+    const w = mount(ProjectRouteStrip, { props: { projectId: 3, plannerAgent: 'auto', plannerModel: '', routePolicy: null }, global: { stubs } })
+    await vi.runAllTimersAsync(); await flushPromises()
+    expect(w.get('[data-testid="strip-coordinator"]').text()).not.toContain('set for this project')
+    await w.get('[data-testid="change-routes"]').trigger('click'); await flushPromises()
+    const select = w.get('[data-testid="dialog-coordinator"] select')
+    const first = select.findAll('option').map(o => o.attributes('value')).find(v => v)!
+    await select.setValue(first)
+    await w.get('[data-testid="apply-routes"]').trigger('submit')
+    const picked = w.emitted('coordinator')?.[0]?.[0] as { agent: string; model: string }
+    expect(picked.agent).not.toBe('auto'); expect(picked.model).not.toBe('')
+    await w.setProps({ coordinatorAgent: picked.agent, coordinatorModel: picked.model })
+    expect(w.get('[data-testid="strip-coordinator"]').text()).toContain('set for this project')
     vi.useRealTimers()
   })
   it('only offers paid API for the Coordinator when the app policy allows it', async () => {
