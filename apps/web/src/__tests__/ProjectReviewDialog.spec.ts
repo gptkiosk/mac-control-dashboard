@@ -93,7 +93,7 @@ it('walks a submission as steps, opens on the checks when one fails, and highlig
   expect(stepEl('stories').classList.contains('needs')).toBe(true); expect(stepEl('approve').classList.contains('needs')).toBe(true)
   await click('[data-testid=review-next]', w); await click('[data-testid=review-next]', w)
   expect(stepEl('stories').getAttribute('aria-current')).toBe('step')
-  expect([...dlg().querySelectorAll('.stories article')].map(a => [a.querySelector('h4')!.textContent, a.classList.contains('gap')])).toEqual([['Story b', true], ['Story a', false]])
+  expect([...dlg().querySelectorAll('.stories article')].map(a => [a.querySelector('h4')!.textContent, a.classList.contains('needs')])).toEqual([['Story b', true], ['Story a', false]])
   await click('[data-testid=review-next]', w)
   expect(dlg().querySelector('[data-testid=review-next]')).toBeNull()
   expect(dlg().querySelector('[data-testid=review-remaining]')!.textContent).toContain('Your approval'); expect(confirmButton().disabled).toBe(true)

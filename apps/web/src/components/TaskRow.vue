@@ -20,7 +20,7 @@ import {
   stageTone,
   todayIso,
 } from '@/lib/cards'
-import { DASH, formatDueDate, formatDuration, formatEstimate, formatModelShort } from '@/lib/format'
+import { DASH, formatDueDate, formatDuration, formatEstimate, formatModelShort, learnedNote } from '@/lib/format'
 
 const props = defineProps<{
   card: Card
@@ -117,7 +117,10 @@ const elapsed = computed(() => {
     </div>
 
     <div class="cell" role="cell" data-col="estimate">
-      <span v-if="card.estimate_minutes != null" class="est"
+      <span v-if="card.learned_estimate" class="est learned" data-testid="learned-estimate" :title="learnedNote(card)"
+        ><AppIcon name="hourglass" size="sm" />{{ formatEstimate(card.learned_estimate.minutes) }}<span class="sr-only"> ({{ learnedNote(card) }})</span></span
+      >
+      <span v-else-if="card.estimate_minutes != null" class="est"
         ><AppIcon name="hourglass" size="sm" />{{ formatEstimate(card.estimate_minutes) }}</span
       >
       <span v-else class="muted" data-missing="true">{{ DASH }}</span>

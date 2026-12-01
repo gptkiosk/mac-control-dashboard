@@ -101,6 +101,7 @@ const unknownArea = computed(() => problems.value.some(p => p.includes("this rep
       <WizardSteps label="Review steps" :steps="steps" :current="step" testid="review-step" @select="step = $event as Step" />
 
       <div v-show="step === 'summary'" class="pane">
+      <div><h3 class="step-heading">Summary</h3><p class="step-note">{{ mode === 'plan' ? 'What is sent for planning. This request starts no stories.' : 'What is submitted. Routes and scope are fixed once you submit.' }}</p></div>
       <dl class="facts">
         <div><dt>Working directory</dt><dd class="mono">{{ workingDir }}</dd></div>
         <div><dt>Story preference</dt><dd>{{ planningBiasLabel(planningBias) }}</dd></div>
@@ -116,7 +117,7 @@ const unknownArea = computed(() => problems.value.some(p => p.includes("this rep
 
       <template v-if="mode === 'plan'">
         <p v-if="recovery?.policy.enabled && recovery.policy.routes.length" class="small muted">Recovery routes: {{ recovery.policy.routes.map(r => agentLabel(r.agent) + ' · ' + r.model).join(' → ') }}. Paid alternatives require the separate API approval below. <RouterLink to="/profile#route-recovery">Edit recovery settings</RouterLink></p>
-        <p class="lead">{{ delegatorName }} reviews the plan and returns an editable map. This request starts no stories.</p>
+        <p class="lead">{{ delegatorName }} reviews the plan and returns an editable map.</p>
         <label class="check option"><input v-model="fresh" type="checkbox" data-testid="plan-fresh" /><span><strong>Plan from scratch.</strong> Do not show the planner the stories on the map now. Use this when the brief or working directory changed, so it does not just repeat the old plan.</span></label>
       </template>
       <p v-else class="lead">{{ delegatorName }} will submit this exact revision. Handoffs need your acceptance; routes and scope are fixed, and the source branch is never merged automatically.</p>
@@ -124,6 +125,7 @@ const unknownArea = computed(() => problems.value.some(p => p.includes("this rep
 
       <template v-if="mode === 'submit'">
         <div v-show="step === 'checks'" class="pane">
+        <div><h3 class="step-heading">Checks</h3><p class="step-note">Repository standards and route advice for this plan.</p></div>
         <p v-if="!standardsCheck && !fixed?.length" class="lead" data-testid="no-standards">No repository standards apply to this plan, so there is nothing to fix here.</p>
 
         <section v-if="standardsCheck" class="result" :class="blocked ? 'bad' : 'good'" role="status" data-testid="standards-result">
@@ -144,29 +146,36 @@ const unknownArea = computed(() => problems.value.some(p => p.includes("this rep
         <RouteAdvice :project-id="projectId" :revision="revision" />
         </div>
         <div v-show="step === 'stories'" class="pane">
-          <p class="lead">{{ gapStories.length ? `${gapStories.length} ${gapStories.length === 1 ? 'story is' : 'stories are'} missing a scope or a definition of done. Go back to the map to add them; the rest are ready.` : 'Every story has a scope and a definition of done. These are frozen when you submit.' }}</p>
+          <div><h3 class="step-heading">Stories ({{ orderedStories.length }})</h3><p class="step-note">Each story needs a scope and a definition of done. They are frozen when you submit.</p></div>
+          <p v-if="gapStories.length" class="notice-warn small" role="status" data-testid="review-gaps">{{ gapStories.length ? `${gapStories.length} ${gapStories.length === 1 ? 'story is' : 'stories are'} missing a scope or a definition of done. Go back to the map to add them; the rest are ready.` : '' }}</p>
           <div class="stories">
-            <article v-for="s in orderedStories" :key="s.key" :class="{ gap: storyGap(s) }">
-              <h4>{{ s.title }}</h4>
-              <p class="small muted">{{ agentLabel(s.assignee) }} · {{ s.model || 'Agent default' }} · {{ s.mode }}</p>
-              <p class="small">Scope: {{ s.scope || 'Missing: add before submission' }}</p>
-              <p class="small">Done when: {{ s.acceptance || 'Missing: add before submission' }}</p>
-              <p v-if="s.depends_on.length" class="small muted">Depends on: {{ s.depends_on.map(k => titles[k] ?? k).join(', ') }}</p>
-              <p v-if="s.routes.length" class="small muted">Approved handoffs: {{ s.routes.map(r => agentLabel(r.agent) + ' · ' + r.model).join(' → ') }}</p>
+            <article v-for="s in orderedStories" :key="s.key" class="step-block" :class="{ needs: storyGap(s) }">
+              <header class="story-head"><h4 class="step-block-title">{{ s.title }}</h4><span class="small muted">{{ agentLabel(s.assignee) }} · {{ s.model || 'Agent default' }} · {{ s.mode }}</span></header>
+              <dl class="step-facts small">
+                <div><dt>Scope</dt><dd :class="{ absent: !s.scope }">{{ s.scope || 'Missing: add before submission' }}</dd></div>
+                <div><dt>Done when</dt><dd :class="{ absent: !s.acceptance }">{{ s.acceptance || 'Missing: add before submission' }}</dd></div>
+                <div v-if="s.depends_on.length"><dt>Depends on</dt><dd>{{ s.depends_on.map(k => titles[k] ?? k).join(', ') }}</dd></div>
+                <div v-if="s.routes.length"><dt>Approved handoffs</dt><dd>{{ s.routes.map(r => agentLabel(r.agent) + ' · ' + r.model).join(' → ') }}</dd></div>
+              </dl>
             </article>
           </div>
         </div>
       </template>
 
       <div v-show="step === 'approve'" class="pane">
+      <div><h3 class="step-heading">Approve</h3><p class="step-note">{{ mode === 'plan' ? 'One approval starts planning. Nothing is built until you review the plan.' : 'One approval starts the work on this exact revision.' }}</p></div>
+
+
+      <div class="step-block approvals" :class="{ needs: !coordination }">
+        <h4 class="step-block-title">Your approval</h4>
+        <div class="step-checks">
+        <label class="check"><input v-model="coordination" type="checkbox" /><span><strong>{{ mode === 'plan' ? 'Start planning.' : 'Submit this revision.' }}</strong><span class="check-detail">I approve this Coordinator coordination request and its configured routing.</span></span></label>
+        <label v-if="mode === 'plan'" class="check"><input v-model="paidPlanner" type="checkbox" /><span><strong>Allow paid API planning</strong> (optional)<span class="check-detail">I separately approve provider API planning charges for the Coordinator model, the selected planner and enabled recovery routes.</span></span></label>
+        <label v-if="mode === 'submit' && needsPaidWork" class="check"><input v-model="paidWork" type="checkbox" /><span><strong>Paid story routes.</strong><span class="check-detail">I approve the API / BYOK routes assigned to these stories.</span></span></label>
+        </div>
+      </div>
 
       <NoteFold label="Spending and billing"><p class="small">The Coordinator uses its reviewed route; the Planner above is a separate choice. Failed planning steps try the next approved model/provider route. Retries stay within AI &amp; models, with paid API last; they never approve paid work. If all routes fail, the project stays available to revise and retry. Membership access and provider API billing are separate. Free models can hit limits, and a Google BYOK fallback can incur Google charges. Hermes and OpenClaw routing shares a $20 per month OpenRouter key cap that includes tracked BYOK usage; this does not cover your whole Google invoice or calls outside this key.</p><RouterLink to="/help?topic=project-models">Model routes and billing</RouterLink></NoteFold>
-
-      <div class="approvals">
-        <label class="check"><input v-model="coordination" type="checkbox" /><span>I approve this Coordinator coordination request and its configured routing.</span></label>
-        <label v-if="mode === 'plan'" class="check"><input v-model="paidPlanner" type="checkbox" /><span>I separately approve provider API planning charges for the Coordinator model, the selected planner and enabled recovery routes.</span></label>
-        <label v-if="mode === 'submit' && needsPaidWork" class="check"><input v-model="paidWork" type="checkbox" /><span>I approve the API / BYOK routes assigned to these stories.</span></label>
-      </div>
 
       <div v-if="remaining.length" class="remaining small" role="status" data-testid="review-remaining"><strong>Still needed:</strong><ul><li v-for="r in remaining" :key="r.text"><button v-if="r.step !== step" type="button" class="link" @click="step = r.step">{{ r.text }}</button><template v-else>{{ r.text }}</template></li></ul></div>
       </div>
@@ -187,7 +196,10 @@ const unknownArea = computed(() => problems.value.some(p => p.includes("this rep
 <style scoped>
 .pane { display: flex; flex-direction: column; gap: var(--gap-lg); }
 .spacer { flex: 1; }
-.stories article.gap { padding-left: var(--gap-sm); border-left: 3px solid var(--warn); }
+.pane .step-block { margin-top: 0; }
+.story-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: var(--gap-xs) var(--gap); }
+.story-head + .step-facts { margin-top: var(--gap-sm); }
+.absent { color: var(--warn); }
 .remaining { padding: var(--gap-sm) var(--gap); border-left: 3px solid var(--warn); border-radius: var(--radius); background: var(--warn-soft); }
 .remaining ul { margin: var(--gap-xs) 0 0; padding-left: var(--gap-lg); }
 .link { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
@@ -199,15 +211,14 @@ const unknownArea = computed(() => problems.value.some(p => p.includes("this rep
 .close { width: var(--dialog-icon-size); min-width: var(--dialog-icon-size); padding: 0; }
 p { margin: 0; line-height: var(--line-height); }
 .lead { max-width: 70ch; }
-.facts { display: grid; gap: 0; margin: 0; border: 1px solid var(--surface-border); border-radius: var(--radius); background: var(--glass-bg); }
+.facts { display: grid; gap: 0; margin: 0; border: 1px solid var(--surface-border); border-radius: var(--surface-radius); background: var(--agent-glass); }
 .facts > div { display: grid; grid-template-columns: 10rem minmax(0, 1fr); gap: var(--gap); padding: var(--gap-sm) var(--gap); }
 .facts > div + div { border-top: 1px solid var(--glass-border); }
 .facts dt { color: var(--text-muted); font-size: var(--font-size-sm); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .mono { font-family: var(--font-mono); font-size: var(--font-size-sm); }
-.check { display: flex; align-items: flex-start; gap: var(--gap-sm); line-height: var(--line-height); }
-.check input { flex: none; margin-top: 0.3rem; accent-color: var(--accent); }
-.option { padding: var(--gap); border: 1px solid var(--surface-border); border-radius: var(--radius); background: var(--glass-bg); }
+.option { display: flex; align-items: flex-start; gap: var(--gap-sm); line-height: var(--line-height); padding: var(--gap); border: 1px solid var(--surface-border); border-radius: var(--surface-radius); background: var(--agent-glass); }
+.option input { flex: none; margin-top: 0.3rem; accent-color: var(--accent); }
 .result { display: flex; flex-direction: column; gap: var(--gap-sm); padding: var(--gap); border: 1px solid var(--surface-border); border-left-width: 3px; border-radius: var(--radius); background: var(--accent-soft); }
 .result.bad { border-left-color: var(--danger, #ef4f4f); }
 .result.good { border-left-color: var(--accent); }
@@ -217,12 +228,8 @@ p { margin: 0; line-height: var(--line-height); }
 .fold > summary { cursor: pointer; padding: var(--gap) var(--gap); font-weight: var(--font-weight-strong); }
 .fold[open] > summary { border-bottom: 1px solid var(--glass-border); }
 .fold > :not(summary) { margin: var(--gap); }
-.stories { display: grid; gap: var(--gap); max-height: 20rem; overflow: auto; }
-.stories article { display: grid; gap: var(--gap-xs); padding-bottom: var(--gap); border-bottom: 1px solid var(--glass-border); }
-.stories article:last-child { border-bottom: 0; padding-bottom: 0; }
-.stories h4 { margin: 0; font-size: var(--font-size); }
+.stories { display: grid; gap: var(--gap); max-height: 24rem; overflow: auto; }
 .small { font-size: var(--font-size-sm); }
-.approvals { display: grid; gap: var(--gap); padding: var(--gap); border: 1px solid var(--surface-border); border-radius: var(--radius); }
 .actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--gap-sm); padding-top: var(--gap-lg); border-top: 1px solid var(--glass-border); }
 .actions .btn { min-height: var(--select-height); }
 @media (max-width: 600px) {

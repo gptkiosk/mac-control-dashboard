@@ -54,35 +54,64 @@ async function copyStart() {
 
 <template>
   <section class="packet" aria-labelledby="packet-title">
-    <header><h3 id="packet-title">Project packet</h3><span v-if="fresh" class="freshness" :class="`fresh-${fresh.state}`" data-testid="packet-freshness">{{ LABELS[fresh.state] }}</span></header>
-    <p class="muted small">Continuation documents for another project, host or coding app. The app keeps them in its private data folder and never writes into this workspace. Agents keep <code>docs/project/</code> current.</p>
+    <header>
+      <div><h3 id="packet-title">Project packet</h3><p class="muted small lede">Hand-off documents for continuing this project in another project, host or coding app.</p></div>
+      <span v-if="fresh" class="freshness" :class="`fresh-${fresh.state}`" data-testid="packet-freshness">{{ LABELS[fresh.state] }}</span>
+    </header>
     <LoadingCard v-if="busy" :title="busy" detail="Reading recorded project state and Git facts on this host." :rows="2" />
     <p v-if="error" class="notice-warn" role="alert">{{ error }}</p>
     <template v-if="packet && fresh">
       <ul v-if="fresh.reasons.length" class="reasons"><li v-for="r in fresh.reasons" :key="r">{{ r }}</li></ul>
-      <p class="small">Generated {{ new Date(fresh.generated_at * 1000).toLocaleString() }} by {{ packet.manifest.generator.product }} {{ packet.manifest.generator.version }} · {{ packet.manifest.documents.length }} documents · {{ living.length }} living docs · {{ references }} reference images · {{ published }} published media</p>
+      <dl class="contents" data-testid="packet-contents">
+        <div><dt>Documents</dt><dd>{{ packet.manifest.documents.length }}</dd></div>
+        <div><dt>Living docs</dt><dd>{{ living.length }}</dd></div>
+        <div><dt>Reference images</dt><dd>{{ references }}</dd></div>
+        <div><dt>Published media</dt><dd>{{ published }}</dd></div>
+      </dl>
+      <p class="muted small">Generated {{ new Date(fresh.generated_at * 1000).toLocaleString() }} by {{ packet.manifest.generator.product }} {{ packet.manifest.generator.version }}. Source code is not included: the packet names the repository, branch and commit to continue from.</p>
       <div class="actions">
         <button class="btn primary" :disabled="!!busy" @click="download">Download packet (.zip)</button>
         <button class="btn" :disabled="!!busy" @click="copyStart">Copy START-HERE</button>
         <button class="btn" :disabled="!!busy" @click="load(true)">Rescan source</button>
+        <label class="check"><input v-model="includeMedia" type="checkbox" :disabled="!!busy" data-testid="packet-media" /><span>Include published media <span class="muted small">(reference images always are; 64 MB limit)</span></span></label>
       </div>
-      <label class="check"><input v-model="includeMedia" type="checkbox" :disabled="!!busy" data-testid="packet-media" />Include published media (reference images are always included, within the 64 MB packet limit)</label>
-      <p class="muted small">Source code is not in the packet. It names the repository, branch and commit to continue from.</p>
-      <details><summary>Start here</summary><pre>{{ packet.start_here }}</pre></details>
-      <details><summary>Documents</summary>
-        <p v-for="d in packet.manifest.documents" :key="d.path" class="small"><strong>{{ d.path }}</strong> · {{ kb(d.bytes) }}{{ d.truncated ? ' · truncated' : '' }} · {{ d.purpose }}</p>
-        <p v-if="packet.manifest.limits.source_map" class="muted small">Source scan: {{ packet.manifest.limits.source_map }}</p>
-      </details>
+      <div class="folds">
+        <details><summary>Start here</summary><pre>{{ packet.start_here }}</pre></details>
+        <details><summary>Documents ({{ packet.manifest.documents.length }})</summary>
+          <ul class="documents">
+            <li v-for="d in packet.manifest.documents" :key="d.path"><span><strong>{{ d.path }}</strong><span class="muted"> · {{ kb(d.bytes) }}{{ d.truncated ? ' · truncated' : '' }}</span></span><span class="muted">{{ d.purpose }}</span></li>
+          </ul>
+          <p v-if="packet.manifest.limits.source_map" class="muted small">Source scan: {{ packet.manifest.limits.source_map }}</p>
+        </details>
+        <details><summary>Where it is kept</summary><p class="small">The app keeps the packet in its private data folder and never writes into this workspace. Agents keep <code>docs/project/</code> current.</p></details>
+      </div>
     </template>
-    <p v-if="message" role="status">{{ message }}</p>
+    <p v-if="message" class="small" role="status">{{ message }}</p>
   </section>
 </template>
 
 <style scoped>
-header,.actions{display:flex;align-items:center;gap:var(--gap);flex-wrap:wrap}header{justify-content:space-between}h3{font-size:var(--font-size-lg)}
-.packet{margin-top:var(--gap);border-top:1px solid var(--surface-border);padding-top:var(--gap)}
-.freshness{font-size:var(--font-size-xs);padding:2px var(--gap-sm);border-radius:999px;border:1px solid var(--surface-border)}
-.fresh-current{color:var(--ok);background:var(--ok-soft)}.fresh-stale{color:var(--warn);background:var(--warn-soft)}.fresh-unknown,.fresh-in_progress{color:var(--text-muted)}
-.reasons{margin:var(--gap-sm) 0;padding-left:1.2em;font-size:var(--font-size-xs)}.check{display:flex;gap:var(--gap-sm);align-items:flex-start;margin:var(--gap) 0}
-details{margin-top:var(--gap-sm)}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere}.small{font-size:var(--font-size-xs)}
+.packet { display: grid; gap: var(--gap); margin-top: var(--gap); border-top: 1px solid var(--surface-border); padding-top: var(--gap); }
+.packet p { margin: 0; }
+header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--gap); }
+h3 { margin: 0; font-size: var(--font-size-lg); }
+.lede { margin-top: var(--gap-xs); }
+.freshness { flex: none; font-size: var(--font-size-xs); padding: 2px var(--gap-sm); border-radius: 999px; border: 1px solid var(--surface-border); }
+.fresh-current { color: var(--ok); background: var(--ok-soft); } .fresh-stale { color: var(--warn); background: var(--warn-soft); } .fresh-unknown, .fresh-in_progress { color: var(--text-muted); }
+.reasons { margin: 0; padding-left: 1.2em; font-size: var(--font-size-xs); }
+.contents { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--gap-sm); margin: 0; }
+.contents > div { display: flex; flex-direction: column-reverse; padding: var(--gap-sm) var(--gap); border: 1px solid var(--surface-border); border-radius: var(--radius); background: var(--agent-glass); }
+.contents dt { color: var(--text-muted); font-size: var(--font-size-xs); }
+.contents dd { margin: 0; font-size: var(--font-size-lg); font-weight: var(--font-weight-strong); }
+.actions { display: flex; align-items: center; gap: var(--gap-sm) var(--gap); flex-wrap: wrap; }
+.check { display: flex; gap: var(--gap-sm); align-items: center; margin: 0; }
+.check input { flex: none; accent-color: var(--accent); }
+.folds { border: 1px solid var(--surface-border); border-radius: var(--radius); }
+.folds details + details { border-top: 1px solid var(--glass-border); }
+.folds summary { cursor: pointer; padding: var(--gap-sm) var(--gap); font-weight: var(--font-weight-strong); }
+.folds details > :not(summary) { margin: 0 var(--gap) var(--gap); }
+.documents { display: grid; gap: var(--gap-sm); padding: 0; list-style: none; font-size: var(--font-size-xs); }
+.documents li { display: grid; gap: 2px; overflow-wrap: anywhere; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--font-size-xs); }
+.small { font-size: var(--font-size-xs); }
 </style>

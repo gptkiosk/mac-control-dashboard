@@ -304,3 +304,24 @@ textarea.input {
 
 /* Shared status for read-only panels retaining their last successful result. */
 .notice-warn { white-space: pre-line; padding: var(--gap); border: 1px solid var(--surface-border); border-left: 3px solid var(--warn); border-radius: var(--radius-sm); background: var(--accent-soft); overflow-wrap: anywhere; }
+
+/* Step-by-step dialogs (New project, Review & submit): one heading and one line of guidance per step, then titled blocks. */
+.step-heading { margin: 0; font-size: var(--font-size-lg); }
+.step-note { margin: var(--gap-xs) 0 0; color: var(--text-muted); font-size: var(--font-size-sm); }
+.step-block { margin-top: var(--gap); padding: var(--gap); border: 1px solid var(--surface-border); border-radius: var(--surface-radius); background: var(--agent-glass); }
+.step-block.needs { border-left: 3px solid var(--warn); }
+.step-block-title { margin: 0; color: var(--text); font-size: var(--font-size); font-weight: var(--font-weight-strong); }
+.step-block > .step-block-title + * { margin-top: var(--gap-sm); }
+.step-facts { display: grid; margin: 0; }
+.step-facts > div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: var(--gap); padding: var(--gap-sm) 0; }
+.step-facts > div + div { border-top: 1px solid var(--glass-border); }
+.step-facts > div:first-child { padding-top: 0; }
+.step-facts > div:last-child { padding-bottom: 0; }
+.step-facts dt { color: var(--text-muted); font-size: var(--font-size-sm); }
+.step-facts dd { margin: 0; overflow-wrap: anywhere; }
+.step-checks { display: grid; gap: var(--gap); }
+.step-checks .check { display: flex; align-items: flex-start; gap: var(--gap-sm); margin: 0; line-height: var(--line-height); }
+.step-checks .check input { flex: none; margin-top: 0.3rem; accent-color: var(--accent); }
+.step-checks .check + .check { padding-top: var(--gap); border-top: 1px solid var(--glass-border); }
+.step-checks .check-detail { display: block; color: var(--text-muted); font-size: var(--font-size-sm); }
+@media (max-width: 600px) { .step-facts > div { grid-template-columns: 1fr; gap: var(--gap-xs); } }

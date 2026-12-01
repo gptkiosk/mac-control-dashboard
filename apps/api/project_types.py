@@ -289,7 +289,18 @@ def planner_section(type_id, settings=None, values=None):
         lines.append("Visual checks: " + t["visual_checks"])
     if t.get("human_signoffs"):
         lines.append("Human sign-offs belong here: " + "; ".join(t["human_signoffs"]) + ".")
+    lines.append(NECESSARY_DECISIONS)
     return "\n".join(lines)
+
+
+# The operator already answered the brief and the template questions by submitting them. A human story that asks them to confirm those
+# again costs a stop for nothing, so the planner is told what a human story is for.
+NECESSARY_DECISIONS = ("Ask the operator only for decisions that are truly necessary: something only they can decide or supply, a spend, a "
+    "publication or send, or an irreversible step. The brief and the template answers are already approved by being submitted: never add a "
+    "human story, or a line in one, that asks the operator to confirm or re-approve a fact, number or setting they state. A human story lists "
+    "only what is still open, each item as one short question the operator can answer in a line, and says what happens if they leave it as "
+    "it is. When nothing is open before work can start, add no human story before the first agent story. Merge sign-offs that fall at the "
+    "same point into one story.")
 
 
 def _text(n, scope="title"):

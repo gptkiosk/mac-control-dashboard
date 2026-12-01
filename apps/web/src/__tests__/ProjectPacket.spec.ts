@@ -25,7 +25,7 @@ it('shows freshness with its reason and what the packet holds', async () => {
   const w = mount(ProjectPacket, { props: { project } }); await flushPromises()
   expect(w.get('[data-testid="packet-freshness"]').text()).toBe('Stale')
   expect(w.text()).toContain('authorship is unknown')
-  expect(w.text()).toContain('2 documents · 1 living docs · 1 reference images · 1 published media')
+  expect([...w.get('[data-testid="packet-contents"]').element.querySelectorAll('div')].map(d => d.textContent)).toEqual(['Documents2', 'Living docs1', 'Reference images1', 'Published media1'])
   expect(w.text()).toContain('never writes into this workspace')
   expect(w.text()).toContain('truncated')
   w.unmount()

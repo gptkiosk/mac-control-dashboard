@@ -412,6 +412,8 @@ export interface Card {
   /** YYYY-MM-DD, or null. */
   due_date: string | null
   estimate_minutes: Num
+  /** What finished tasks on this agent and model took (median working minutes), learned on this host. Null until enough have finished. */
+  learned_estimate?: { minutes: number; tasks: number; basis: 'size' | 'model' } | null
   tags: string[]
   /** Standard job envelope (null on cards made by hand). route_tier is derived by the server. */
   /** A human task's assignee (an approved user's email or short name); null = unassigned. Agent tasks use agent and model. */
