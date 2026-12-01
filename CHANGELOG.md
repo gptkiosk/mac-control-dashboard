@@ -10,6 +10,24 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+### Changed
+- Every step of **New project** and **Review & submit** has the same finished
+  look: a heading, one line of guidance and titled blocks. **Approve and
+  submit** lists the Coordinator, the Planner and what you get back, and names
+  the Coordinator you chose instead of always saying Hermes. Stories in the
+  review are separate blocks with their scope and definition of done in rows.
+- The **Project packet** section in Workspace is tidier: what the packet holds
+  is shown as four counts, the description is one line, and the documents and
+  storage notes fold away.
+- Plans ask you for fewer decisions. The planner is told to add a human story
+  only for what is still open and truly yours to decide, such as a missing
+  detail, a spend or a publication, and never to ask you to confirm facts and
+  settings you already gave in the brief or the template questions.
+
+### Fixed
+- **Review & submit** names the Coordinator the project uses instead of the
+  app's assigned one when the project chose its own.
+
 ## [0.6.97] - 2026-12-01
 
 ### Fixed

@@ -101,6 +101,8 @@ def test_the_planner_is_told_the_type_its_failure_points_and_where_people_look_a
     assert "Project type: Website property" in text and "Known failure points" in text
     assert "A Dockerfile that copies only html, css and js ships a site with no assets" in text
     assert "Visual checks:" in text and "Human sign-offs belong here:" in text
+    # The planner is told to ask only for what is still open, never to re-confirm what the operator submitted.
+    assert text.endswith(pt.NECESSARY_DECISIONS) and "never add a human story" in text
 
 
 def test_a_type_is_suggested_only_when_the_brief_clearly_fits():

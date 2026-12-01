@@ -26,6 +26,12 @@ window.fetch = async (input, init) => {
     case '/api/projects': return json({ projects: [{ id: 1, title: project.document.title, state, revision: 1, updated_at: 1 }] })
     case '/api/projects/1': return json(project)
     case '/api/media/project/1': return json({ available: false })
+    // A synthetic packet so the Project packet section can be checked in the Workspace tab.
+    case '/api/projects/1/packet': return json({ folder: '/fixture/packets/project-1', start_here: '# START HERE\n\nSynthetic packet for the fixture project.\nRead PROJECT.md, then STORIES.md.', manifest: {
+      schema: 'fixture', generator: { product: 'Fixture', version: '0.0.0' }, freshness: { generated_at: 1790000000, state: 'current', reasons: [] },
+      workspace: { path: '/fixture/scratch', branch: null, head: null }, living_docs: { path: 'docs/project', files: [] },
+      documents: [{ path: 'START-HERE.md', purpose: 'Where to begin and what to read first.', bytes: 1420, truncated: false }, { path: 'PROJECT.md', purpose: 'The brief, constraints and current state.', bytes: 5210, truncated: false }, { path: 'STORIES.md', purpose: 'Every story with its scope and definition of done.', bytes: 18400, truncated: true }],
+      assets: [{ kind: 'reference', path: 'refs/one.png' }, { kind: 'reference', path: 'refs/two.png' }, { kind: 'slot', slot: 'header', published: false }], limits: { source_map: '120 files mapped, none omitted', omitted_files: 0 } } })
     case '/api/workdirs': return json({ workdirs: [{ path: '/fixture/scratch', branch: null }], scratch_root: '/fixture/scratch' })
     case '/api/agents': return json({ agents: [{ id: 'claude', name: 'Claude Code', available: true, default_model: null }, { id: 'codex', name: 'Codex', available: true, default_model: null }] })
     case '/api/profile': return json({ discord_linked: false, preferences: { planning_bias: 50, notify_plans: false, working_dir: '/fixture/scratch' } })
