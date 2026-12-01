@@ -275,6 +275,17 @@ def test_a_failed_plan_says_what_each_route_answered(app):
         assert detail == ('\nWhat the routes said:\n- Hermes · vendor/gone:free: ' + WITHDRAWN
                           + '\n- Hermes · vendor/busy:free: HTTP 429: Provider returned error')
         assert projects._planning_failure_detail(s, row, {**pipe, 'step': 'dispatch'}) == ''
+        # The gate's own refusal, without the dispatcher's prefix, never ran either.
+        run(s, card, stage='failed', error='ROUTE_POLICY: The Coordinator is hermes. Change the route or the policy in AI & models.', model='gpt-6-luna')
+        assert projects._planning_failure_detail(s, row, pipe) == detail
+        # After the operator retries, only what ran since is reported: the earlier answers describe a state they have since changed.
+        assert pipe['attempt_after'] == 0
+        last = run(s, card, stage='failed', error='HTTP 429: again', model='vendor/busy:free')
+        s.commit()
+        retried = {**pipe, 'attempt_after': projects._last_run_id(s)}
+        assert projects._planning_failure_detail(s, row, retried) == ''
+        run(s, card, stage='failed', error='Failed to authenticate: session expired', model='vendor/busy:free')
+        assert projects._planning_failure_detail(s, row, retried) == '\nWhat the routes said:\n- Hermes · vendor/busy:free: Failed to authenticate: session expired'
 
 
 def test_a_project_can_name_a_membership_model_as_its_coordinator(app):
