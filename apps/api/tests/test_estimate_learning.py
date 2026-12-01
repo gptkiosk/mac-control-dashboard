@@ -71,3 +71,20 @@ def test_newer_tasks_move_the_estimate_and_the_task_list_carries_it(db):
         card_id = waiting.id
     listed = next(c for c in client.get('/api/cards').json()['cards'] if c['id'] == card_id)
     assert listed['learned_estimate']['minutes'] == 5 and listed['estimate_minutes'] is None     # the plan's own estimate is left as written
+
+
+def test_the_planner_is_told_what_finished_work_took_on_the_routes_it_may_choose(db):
+    _, sessions = db
+    with sessions() as s:
+        assert el.planner_text(s, []) == ''                       # nothing learned: the prompt gains nothing
+        for m in (4, 6, 8):
+            task(s, minutes=[m])
+        for m in (1, 1, 1):
+            task(s, agent='codex', model='gpt-x', minutes=[m])
+        task(s, model='claude-haiku-5-5', minutes=[2]); s.commit()   # one task says too little
+        el.reset()
+        text = el.planner_text(s, [{'agent': 'claude', 'models': ['claude-opus-5-5', 'claude-haiku-5-5']}])
+        assert '- claude · claude-opus-5-5: xs 2 min (scaled from other sizes), s 6 min, m 16 min (scaled from other sizes)' in text
+        assert '3 finished tasks' in text and 'estimate_minutes' in text
+        assert 'haiku' not in text and 'codex' not in text       # too little history; not a route this plan may choose
+        assert 'codex · gpt-x' in el.planner_text(s, None)        # no catalog: every route with history

@@ -10,6 +10,13 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+### Changed
+
+- **Plans start from what work actually took here.** When a plan is made, the planner is now given the learned working times for the
+  routes it may choose: one line per agent and model, with a figure for each size class and the number of finished tasks behind it. It is
+  told to start each story's estimate from those figures. A route with fewer than three finished tasks is left out, so nothing changes on a
+  new installation, and the planner's estimates are still its own: the server does not rewrite them.
+
 ## [0.6.98] - 2026-12-01
 
 ### Changed

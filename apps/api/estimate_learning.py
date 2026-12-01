@@ -68,7 +68,7 @@ def learned(s, agent: str | None, model: str | None, size: str | None) -> dict |
     hint = SIZE_HINT_MINUTES.get(size or "")
     shares = data["model"].get((agent, model or ""), [])[:RECENT]
     if hint and len(shares) >= MIN_SAMPLES:
-        return {"minutes": max(1, math.ceil(statistics.median(shares) * hint)), "tasks": len(shares), "basis": "model"}
+        return {"minutes": max(1, math.ceil(round(statistics.median(shares) * hint, 6))), "tasks": len(shares), "basis": "model"}
     return None
 
 
@@ -78,3 +78,35 @@ def for_card(card: Card) -> dict | None:
         return None
     s = object_session(card)
     return learned(s, card.agent, card.model, card.size) if s is not None else None
+
+
+PLANNER_MAX_ROUTES = 12
+
+
+def planner_text(s, catalog: list[dict] | None = None) -> str:
+    """What finished work took here, for the planner: one line per route it may choose that has enough history, with a figure per size class.
+    Empty when nothing has been learned yet, so a new installation's prompt is unchanged."""
+    if s is None:
+        return ""
+    allowed = {(e.get("agent"), m) for e in catalog or [] for m in e.get("models", [])}
+    routes = sorted(index(s)["model"].items(), key=lambda kv: (-len(kv[1]), kv[0]))
+    lines = []
+    for (agent, model), shares in routes:
+        if len(lines) >= PLANNER_MAX_ROUTES:
+            break
+        if len(shares) < MIN_SAMPLES or (allowed and (agent, model) not in allowed):
+            continue
+        parts = []
+        for size in SIZE_HINT_MINUTES:
+            got = learned(s, agent, model, size)
+            if got:
+                parts.append(f"{size} {got['minutes']} min" + ("" if got["basis"] == "size" else " (scaled from other sizes)"))
+        if parts:
+            lines.append(f"- {agent} · {model or 'agent default'}: " + ", ".join(parts) + f"; {min(len(shares), RECENT)} finished tasks")
+    if not lines:
+        return ""
+    return ("Measured working time on this installation (median minutes of recently finished tasks, by route and size class):\n"
+            + "\n".join(lines)
+            + "\nFor a story on a listed route, start estimate_minutes from the figure for its size and move away from it only when the story "
+              "is clearly larger or smaller than usual for that size. These are agent working minutes, not human effort or calendar time. A "
+              "route that is not listed has no history here yet: estimate it as before.")
