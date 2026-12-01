@@ -32,7 +32,7 @@ it('groups slots by what needs you and keeps Generate off until spending is ackn
   const go = buttons(w, 'Generate', '[data-slot=todo-a]')[0]!
   expect(go.attributes('disabled')).toBeUndefined()                                         // never a silent dead button: pressing it says what is missing
   await go.trigger('click'); await flushPromises()
-  expect(w.get('[data-note=todo-a]').text()).toContain('Tick "I understand each run spends')
+  expect(w.get('[data-note=todo-a]').text()).toContain('Tick "I understand each Generate run spends')
   await w.get('input[type=checkbox]').setValue(true)
   expect(go.attributes('disabled')).toBeUndefined()
   expect(buttons(w, 'Generate', '[data-slot=clip-d]')[0]!.attributes('disabled')).toBeDefined()
@@ -154,7 +154,7 @@ it('counts only what is not made yet and shows the batch price, flagging models 
   const all = buttons(w, 'Generate all missing', '[data-testid=batch]')[0]!
   expect(all.attributes('disabled')).toBeUndefined()
   await all.trigger('click'); await flushPromises()
-  expect(w.text()).toContain('Tick "I understand each run spends')
+  expect(w.text()).toContain('Tick "I understand each Generate run spends')
   expect(calls(f, 'POST', '/api/media/generate')).toHaveLength(0)
   w.unmount()
 })
@@ -326,5 +326,47 @@ it('regenerates a published slot with the prompt revised, says outright it is a 
   await waiting.get('button[aria-label="Accept garden-fantasy-2.png"]').trigger('click'); await flushPromises()
   expect(w.text()).toContain("Re-made the site's copies: assets/img/responsive/garden-fantasy-960.webp")
   expect(w.text()).toContain('Updated the hashes in media/derivatives.json')
+  w.unmount()
+})
+
+it('says which tool made each take and published file, and that Generate is fal when the project makes its art elsewhere', async () => {
+  const fal = { tool: 'fal (run by MCD)', model: 'fal-ai/nano-banana-2/edit' }
+  const f = stubFetch(u => {
+    if (u.startsWith('/api/media/slots')) return { body: { working_dir: '/ws/site', own_source: 'Codex images', own_max_bytes: 1000, slots: [
+      slot({ name: 'done-c', published: true, made_with: fal }),
+      slot({ name: 'review-b', candidates: ['review-b-1.png'], candidate_made_with: { 'review-b-1.png': { tool: 'Codex images (made by the operator, added in Media studio)', model: '' } } })] } }
+    if (u === '/api/media/ledger') return { body: { runs: 0, done: 0, estimated_usd: 0, unpriced: 0, repeats: 0, repeat_usd: 0, note: '' } }
+    return undefined
+  })
+  const w = mount(MediaGeneratePanel, { props: { keySaved: true, workingDir: '/ws/site' } })
+  await flushPromises()
+  expect(w.get('[data-slot=done-c] [data-testid=made-with]').text()).toBe('Made with fal (run by MCD) · fal-ai/nano-banana-2/edit')
+  expect(w.get('[data-slot=review-b] [data-testid=take-made-with]').text()).toBe('Made with Codex images (made by the operator, added in Media studio)')
+  expect(w.get('[data-testid=own-source]').text()).toContain('always use fal, not Codex images')
+  expect(f).toBeDefined()
+  w.unmount()
+})
+it('adds a picture made in another tool to its slot without the spending acknowledgement, and names the tool', async () => {
+  let made = false
+  const f = stubFetch((u, init) => {
+    if (u.startsWith('/api/media/slots')) return { body: { working_dir: '/ws/site', own_source: 'Codex images', own_max_bytes: 1000, slots: [slot({ name: 'todo-a', candidates: made ? ['todo-a-1.png'] : [] })] } }
+    if (u === '/api/media/ledger') return { body: { runs: 0, done: 0, estimated_usd: 0, unpriced: 0, repeats: 0, repeat_usd: 0, note: '' } }
+    if (u.startsWith('/api/media/candidate?') && init?.method === 'POST') { made = true; return { status: 201, body: { candidate: 'todo-a-1.png', slot: 'todo-a' } } }
+    return undefined
+  })
+  const w = mount(MediaGeneratePanel, { props: { keySaved: false, workingDir: '/ws/site' } })
+  await flushPromises()
+  const row = w.get('[data-slot=todo-a]')
+  expect((row.get('.own-tool input').element as HTMLInputElement).value).toBe('Codex images')      // the project's art source is offered as the tool
+  const input = row.get('input[type=file]')
+  const pick = async (file: File) => { Object.defineProperty(input.element, 'files', { value: [file], configurable: true }); await input.trigger('change'); await flushPromises() }
+  await pick(new File([new Uint8Array(2000)], 'big.png', { type: 'image/png' }))
+  expect(w.get('[data-note=todo-a]').text()).toContain('over')
+  const sentTo = () => f.mock.calls.map(c => String(c[0])).filter(u => u.startsWith('/api/media/candidate?'))
+  expect(sentTo()).toHaveLength(0)
+  await pick(new File([new Uint8Array(10)], 'hall.png', { type: 'image/png' }))
+  expect(sentTo()).toHaveLength(1)
+  expect(sentTo()[0]).toContain('slot=todo-a'); expect(sentTo()[0]).toContain('tool=Codex%20images')
+  expect(w.get('[data-slot=todo-a]').text()).toContain('Accept and publish')                        // now waiting for a decision, like any take
   w.unmount()
 })

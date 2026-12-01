@@ -1,4 +1,4 @@
-"""Operator-run media generation: MCD calls fal with the saved key; the project folder is only data."""
+"""Operator-run media: MCD calls fal with the saved key, or the operator adds a file made elsewhere; the project folder is only data."""
 import json
 import re
 import shutil
@@ -148,13 +148,78 @@ def slots(working_dir: str, request: Request, s: Session = Depends(get_session))
         waiting = [n for n in needs if mg.inside(root, f"assets/img/{n}.jpg") is None]
         decision = media_state.entry(root, slot["name"])
         out.append({"name": slot["name"], "kind": slot["kind"], "skipped": decision["skipped"], "history": decision["history"], "world": slot.get("world"), "purpose": slot.get("purpose", ""), "prompt": slot["prompt"],
-                    "plan_sha256": plan_hash, "width": slot.get("width",1920), "height": slot.get("height",1080), "resolution": slot.get("resolution"), "seconds": slot.get("seconds"), "published": published, "unreviewed": media_state.unreviewed(root, slot["name"]), "published_bytes": sum(p.stat().st_size for p in published_files(root, slot)) if published else 0, "candidates": candidates, "inbox": (lambda f: f.name if f else None)(mg.inbox_file(root, slot)), "waiting_for_stills": waiting,
+                    "plan_sha256": plan_hash, "width": slot.get("width",1920), "height": slot.get("height",1080), "resolution": slot.get("resolution"), "seconds": slot.get("seconds"), "published": published, "unreviewed": media_state.unreviewed(root, slot["name"]), "published_bytes": sum(p.stat().st_size for p in published_files(root, slot)) if published else 0, "candidates": candidates, "made_with": made_with(root, slot["name"]) if published else None, "candidate_made_with": {c: take_made_with(root, c) for c in candidates}, "inbox": (lambda f: f.name if f else None)(mg.inbox_file(root, slot)), "waiting_for_stills": waiting,
                     "plans": {tier: mg.quick_plan(s, slot, tier) for tier in mg.TIERS}})
     summary = media_state.summary(out, lambda x: x["published"])
     owner = project_of(s, root)
     tiers = project_types.media_default_tiers(projects.document(owner).get("project_type") if owner else None, settings)
     return {"working_dir": str(root), "slots": out, "summary": summary, "default_tiers": tiers, "cost": folder_cost(s, settings, root, items, tiers),
-            "storage": folder_storage(root, items)}
+            "storage": folder_storage(root, items), "own_source": own_source(owner, settings), "own_max_bytes": mg.OWN_MAX}
+
+
+def _made(meta):
+    """{'tool', 'model'} from a take's or a published file's record, or None when it has none."""
+    if not isinstance(meta, dict) or not str(meta.get("tool") or "").strip():
+        return None
+    return {"tool": str(meta["tool"])[:120], "model": str(meta.get("model") or "")[:160]}
+
+
+def made_with(root, name):
+    """Which tool and model made a slot's published file, from media/provenance.json."""
+    path = mg.inside(root, "media/provenance.json")
+    try:
+        return _made(json.loads(path.read_text()).get(name)) if path else None
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
+def take_made_with(root, candidate):
+    """Which tool and model made one take, from the record written beside it."""
+    path = mg.inside(root, "media/candidates/" + Path(candidate).with_suffix(".json").name)
+    try:
+        return _made(json.loads(path.read_text())) if path else None
+    except (OSError, ValueError):
+        return None
+
+
+def own_source(project, settings):
+    """The tool this project's template says its pictures are made in, when that is not fal in Media studio (for example "Codex images").
+    None when the project has no such setting. Only a label for the panel: it grants and blocks nothing."""
+    if project is None:
+        return None
+    import project_intake
+    value = str(project_intake.values(projects.document(project), settings).get("art_source") or "").strip()
+    if not value or re.search(r"\bfal\b|existing", value, re.I):
+        return None
+    return value[:60]
+
+
+@router.post("/candidate", status_code=201)
+async def add_candidate(working_dir: str, slot: str, tool: str, request: Request, s: Session = Depends(get_session)):
+    """Add a picture the operator made in another tool as a candidate of a slot: the raw request body is the file. No provider call, no spend."""
+    identity = operator(request)
+    try:
+        root = mg.project_root(get_settings(), working_dir)
+        item = mg.load_slots(root).get(slot)
+    except mg.MediaError as exc:
+        fail(exc)
+    if item is None:
+        raise HTTPException(404, "Unknown media slot.")
+    declared = request.headers.get("content-length")
+    if declared and declared.isdigit() and int(declared) > mg.OWN_MAX:
+        raise HTTPException(413, f"A picture can be at most {mg.OWN_MAX // (1024 * 1024)} MB.")
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > mg.OWN_MAX:
+            raise HTTPException(413, f"A picture can be at most {mg.OWN_MAX // (1024 * 1024)} MB.")
+    try:
+        name = mg.add_own(root, item, bytes(data), tool)
+    except mg.MediaError as exc:
+        fail(exc)
+    media_state.record(root, slot, "added", f"{name} made with {' '.join(tool.split())}", identity)
+    project_note(s, root, f"Added {name}, made with {' '.join(tool.split())}, as a take for media slot {slot}. Nothing was generated or spent.", identity)
+    return {"candidate": name, "slot": slot}
 
 
 class GenerateIn(BaseModel):

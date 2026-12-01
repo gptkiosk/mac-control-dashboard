@@ -4,7 +4,7 @@ import re
 WEBSITES = {'local-website', 'gcp-hosted-website', 'website-property'}
 RULES = ('Saved scope and explicit story-model choices outrank template examples and assignment bias. '
          'Never add a contact form, account, backend, tracking, container, cloud deployment or CI requirement unless the saved brief or selected delivery type needs it. '
-         'If final media generation is requested, use distinct media_stage stories: inventory (agent writes slots), generate (human triggers dashboard fal.ai after spend acknowledgement), '
+         'If final media generation is requested, use distinct media_stage stories: inventory (agent writes slots), generate (human triggers dashboard fal.ai after spend acknowledgement, or adds a file made in another tool in Media Studio), '
          'publish (human selects/publishes candidates), integrate (agent uses published files). Order each after the previous stage, and verification after integration. '
          'Only integration and final verification wait for published media: build pages, code and docs after the design story so they proceed while the human makes art decisions. '
          'A selection/publish task is not a generation task. Existing-assets-only briefs need integration/verification but no paid generation. '
@@ -132,7 +132,7 @@ def findings(document):
             missing = [n['key'] for n in nodes if not n.get('media_stage')]
             if missing: add('media-role-label', 'Media work exists but needs its explicit media_stage label before submission; repair the label, not a duplicate story.', missing)
             wrong = [n['key'] for n in nodes if (n.get('assignee') == 'human') != (stage in {'generate', 'publish'})]
-            if wrong: add('media-owner-' + stage, 'Generation/publication run through dashboard Media Studio decisions; agents inventory/integrate files and never receive the provider key.', wrong)
+            if wrong: add('media-owner-' + stage, 'Generation (or adding a file made elsewhere) and publication are dashboard Media Studio decisions; agents inventory/integrate files and never receive the provider key.', wrong)
         for previous, following in zip(('inventory', 'generate', 'publish'), ('generate', 'publish', 'integrate')):
             first = {n['key'] for n in groups[previous]}
             bad = [n['key'] for n in groups[following] if not first.intersection(_ancestors(by_key, n['key']))]

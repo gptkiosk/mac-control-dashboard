@@ -1,7 +1,7 @@
 """The decisions made about a project's media, kept with the project.
 
 `media/decisions.json` in the project folder records, per slot, whether it was skipped (the site ships on the fallback) and a short history of
-what happened: generated, accepted, rejected, published, skipped, restored. It is written only by MCD and only describes choices; it grants
+what happened: generated, added (a file made elsewhere), accepted, rejected, published, skipped, restored. It is written only by MCD and only describes choices; it grants
 nothing and no code reads it as an instruction. Published files and candidates on disk remain the source of truth for what exists; this file is
 the memory of why. It survives restarts and moves with the folder.
 """
@@ -14,7 +14,7 @@ import threading
 from pathlib import Path
 
 FILE = Path("media") / "decisions.json"
-EVENTS = {"generated", "generate_failed", "accepted", "rejected", "published", "skipped", "restored", "regenerated", "plan_edited"}
+EVENTS = {"generated", "generate_failed", "accepted", "rejected", "published", "skipped", "restored", "regenerated", "plan_edited", "added"}
 MAX_HISTORY = 40
 
 
@@ -62,7 +62,7 @@ def _record(root, slot, event, detail="", actor=""):
     entry = data["slots"].setdefault(slot, {"skipped": False, "history": []})
     if event == "skipped":
         entry["skipped"] = True
-    elif event in {"restored", "published", "accepted", "generated"}:
+    elif event in {"restored", "published", "accepted", "generated", "added"}:
         entry["skipped"] = False
     entry["history"] = (entry.get("history", []) + [{"ts": int(time.time()), "event": event, "detail": str(detail)[:400], "actor": str(actor)[:120]}])[-MAX_HISTORY:]
     _write(root, data)
@@ -83,7 +83,7 @@ def unreviewed(root, slot):
     for item in (load(root)["slots"].get(slot) or {}).get("history", []):
         if item.get("event") in DECISIONS:
             count = 0
-        elif item.get("event") in {"generated", "regenerated"}:
+        elif item.get("event") in {"generated", "regenerated", "added"}:
             count += 1
     return count
 

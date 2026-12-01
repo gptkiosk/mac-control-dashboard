@@ -79,5 +79,5 @@ def require_evidence(root, stage, batch=None):
         candidates=root/'media/candidates'
         made=candidates.is_dir() and any(mg.candidate_of(slot['name'],p.name) and p.is_file() and not p.is_symlink() and p.stat().st_size>0 for p in candidates.iterdir())
         if stage=='publish' or not made: missing.append(slot['name'])
-    if missing: raise mg.MediaError('Finish dashboard media '+('generation' if stage=='generate' else 'publication')+' for required slots before accepting this story: '+', '.join(missing[:12]),409)
+    if missing: raise mg.MediaError(('In Media studio, generate a take or add a file you made elsewhere' if stage=='generate' else 'In Media studio, accept and publish a take')+' for each required slot before accepting this story: '+', '.join(missing[:12]),409)
     return [slot['name'] for slot in required]
