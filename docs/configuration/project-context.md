@@ -8,8 +8,10 @@ cached. Compaction now works like this.
 - **Stable first, the story last.** The rules, the project and revision, the brief and constraints
   come first and are identical for every story of a revision, so a provider's prompt cache can reuse
   them. The story's own text follows under `YOUR STORY (do this now)`.
-- **Full text where it matters, a digest elsewhere.** A direct prerequisite's handoff keeps up to
-  3,500 characters. Earlier stories in the lineage become a digest of at most 700 characters: the
+- **Full text where it matters, a digest elsewhere.** A direct prerequisite's handoff is carried
+  whole, up to 12,000 characters, which is the most the ledger stores for one entry: the story
+  acts on it, and a sandboxed run cannot open the ledger file. When a story has several direct
+  prerequisites they share 24,000 characters, and each keeps at least 3,500. Earlier stories in the lineage become a digest of at most 700 characters: the
   first line plus the lines that state status, changes, checks, decisions, risks and next steps.
   Everything else is shorter still. Each digest says how long the original was and where it is.
 - **Only relevant decisions.** A story sees decisions about its own lineage and the three newest
