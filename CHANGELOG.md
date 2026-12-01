@@ -10,6 +10,12 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+### Fixed
+- A failed plan's **What the routes said** list covers only the latest attempt.
+  It used to repeat answers from before you last started or retried planning,
+  so a problem you had already fixed still appeared. A route the route policy
+  refused before it started is left out as well, because it never ran.
+
 ## [0.6.96] - 2026-11-30
 
 ### Changed

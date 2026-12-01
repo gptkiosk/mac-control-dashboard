@@ -931,20 +931,31 @@ def free_planner_routes(s, settings):
     return routes
 
 
+# A run the dispatch gate refused never reached its model: the error is the gate's own code, with or without the dispatcher's prefix.
+REFUSED_BEFORE_START = re.compile(r'dispatch denied|(?:PRICE_UNKNOWN|ROUTE_POLICY|FREE_ONLY|BUDGET_EXCEEDED|BUDGET_UNENFORCED|ROUTE_UNPINNED)\b', re.I)
+
+
+def _last_run_id(s):
+    """The newest run on this host. Planning records it when the operator starts or retries, so a later failure reports only what ran after."""
+    return s.scalar(select(func.max(Run.id))) or 0
+
+
 def _planning_failure_detail(s, p, pipeline):
-    """What each route that was tried for the failed planning step said, newest last, so the project page can show the cause without the run
-    log. One line per route; a route the dispatcher refused before starting is left out, because it never ran."""
+    """What each route tried in the latest attempt at the failed planning step said, newest last, so the project page can show the cause without
+    the run log. One line per route. Runs from before the operator last started or retried planning (pipeline `attempt_after`) are left out:
+    they describe a state the operator has since changed. So is a route refused before it started, because it never ran."""
     role = {'coordinate': 'coordinate', 'plan': 'plan', 'return': 'return plan'}.get(pipeline.get('step'))
     if not role:
         return ''
     runs = s.scalars(select(Run).join(ProjectTask, ProjectTask.card_id == Run.card_id).where(
         ProjectTask.project_id == p.id, ProjectTask.role == role, ProjectTask.revision == p.revision,
-        Run.stage.in_(('failed', 'timeout', 'interrupted'))).order_by(Run.id)).all()
+        Run.id > int(pipeline.get('attempt_after') or 0), Run.stage.in_(('failed', 'timeout', 'interrupted'))).order_by(Run.id)).all()
     lines = {}
     for run in runs:
         said = next((line.strip() for line in (run.error or '').splitlines() if line.strip()), '') or ('timed out' if run.stage == 'timeout' else '')
-        if not said or said.startswith('dispatch denied') or run.started_at is None or run.ended_at is None:
+        if not said or REFUSED_BEFORE_START.match(said) or run.started_at is None or run.ended_at is None:
             continue
+        lines.pop((run.agent, run.model_requested or ''), None)     # a route tried twice keeps its latest answer, in its latest position
         lines[(run.agent, run.model_requested or '')] = f"- {REGISTRY[run.agent].name if run.agent in REGISTRY else run.agent} · {run.model_requested or 'default model'}: {said[:200]}"
     return ('\nWhat the routes said:\n' + '\n'.join(list(lines.values())[-4:])) if lines else ''
 
@@ -1232,7 +1243,7 @@ def plan(s,p,action,settings,actor,subagents=None):
     c=_queue(s,p,'coordinate',delegate['agent'],delegate['model'],prompt,settings)
     recovery_routes=_paid_last(s,settings,[route for route in free_routes if route not in choices])
     if agent=='auto': recovery_routes=list({(r['agent'],r['model']):r for r in choices+recovery_routes}.values())
-    p.state='planning'; p.error=None; p.pipeline=json.dumps({'step':'coordinate','delegator':delegate,'card_id':c.id,'choices':choices,
+    p.state='planning'; p.error=None; p.pipeline=json.dumps({'step':'coordinate','delegator':delegate,'card_id':c.id,'attempt_after':_last_run_id(s),'choices':choices,
         'recovery_routes':recovery_routes,'api_planning_approved':action.approve_api_planning,'fresh':bool(action.fresh),'revision':p.revision,'execution_catalog':execution_catalog(settings,subagents,d['planning_bias'],s,p)})
     planning_mode='from scratch, current stories not shown to the planner' if action.fresh else 'from the current map'
     memory(s,p,'decision',f"Operator approved planning revision {p.revision}: Coordinator {delegate['agent']} · {delegate['model']}; candidates {json.dumps(choices)}; API planner approval={action.approve_api_planning}; planning {planning_mode}. Provider limits apply; budget is not a universal hard cap.",actor)
@@ -1302,7 +1313,7 @@ def retry_planning_task(s, p, card_id, body, settings, actor):
         fail('Choose the same route or another route already approved for this planning step.', 422)
     _requeue_planning_card(card, chosen['agent'], chosen['model'])
     updates = {'delegator': chosen} if step == 'coordinate' else {'chosen': chosen} if step == 'plan' else {'reviewer': chosen}
-    p.pipeline = json.dumps({**pipeline, 'card_id': card.id, **updates,
+    p.pipeline = json.dumps({**pipeline, 'card_id': card.id, **updates, 'attempt_after': _last_run_id(s),
         'api_planning_approved':bool(body.approve_api_planning or pipeline.get('api_planning_approved')),
         'recovery_routes':list({(r['agent'],r['model']):r for r in list(pipeline.get('recovery_routes',[]))+[chosen]}.values())})
     p.state = 'planning'
