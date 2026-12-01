@@ -59,6 +59,7 @@ import {
   formatUsd,
   formatDueDate,
   formatEstimate,
+  learnedNote,
 } from '@/lib/format'
 
 const props = defineProps<{ cardId: number }>()
@@ -456,7 +457,7 @@ async function save(): Promise<void> {
             </div>
             <div>
               <dt>Estimate</dt>
-              <dd>{{ formatEstimate(card.estimate_minutes) }}</dd>
+              <dd>{{ formatEstimate(card.learned_estimate ? card.learned_estimate.minutes : card.estimate_minutes) }}<span v-if="card.learned_estimate" class="muted small" data-testid="learned-estimate-note"> · {{ learnedNote(card) }}</span></dd>
             </div>
             <div v-if="card.assignee_type === 'human'">
               <dt>Assigned to</dt>

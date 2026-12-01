@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 import approval
 import billing
+import estimate_learning
 import cards as card_rules
 import live_status
 import projects
@@ -144,6 +145,8 @@ def _card_dict(c: Card, last_run: Run | None = None, deps: tuple[dict, dict, dic
         "id": c.id, "title": c.title, "body": c.body, "agent": c.agent,
         "assignee_type": c.assignee_type, "priority": c.priority, "due_date": c.due_date,
         "estimate_minutes": c.estimate_minutes, "tags": json.loads(c.tags) if c.tags else [],
+        # What finished tasks on this agent and model actually took (estimate_learning); None until enough have finished.
+        "learned_estimate": estimate_learning.for_card(c),
         "acceptance": c.acceptance,
         "assignee_user": c.assignee_user, "kind": c.kind, "size": c.size, "risk": c.risk, "area": c.area, "route_tier": c.route_tier, "route_reason": c.route_reason,
         "depends_on": sorted(depends_on.get(c.id, [])), "blocked_by": sorted(blocked_by.get(c.id, [])),

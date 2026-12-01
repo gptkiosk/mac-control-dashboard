@@ -117,6 +117,14 @@ export function formatEstimate(minutes: Maybe): string {
   return m % 60 === 0 ? `${h}h` : `${h}h ${m % 60}m`
 }
 
+/** Where a learned estimate comes from, and what the plan said, for a tooltip or a detail line. */
+export function learnedNote(card: { learned_estimate?: { minutes: number; tasks: number; basis: 'size' | 'model' } | null; estimate_minutes?: Maybe; model?: string | null }): string {
+  const l = card.learned_estimate
+  if (!l) return ''
+  const from = `Learned from ${l.tasks} finished ${l.tasks === 1 ? 'task' : 'tasks'} on ${card.model || 'this agent’s default model'}${l.basis === 'size' ? ' of this size' : ', scaled to this size'}.`
+  return isNum(card.estimate_minutes) ? `${from} The plan said ${formatEstimate(card.estimate_minutes)}.` : from
+}
+
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
 /** "YYYY-MM-DD" -> "Oct 12" (with the year when it is not `now`'s year). Anything else is "—". */
