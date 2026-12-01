@@ -10,6 +10,8 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+## [0.6.99] - 2026-12-01
+
 ### Changed
 
 - **Plans start from what work actually took here.** When a plan is made, the planner is now given the learned working times for the
@@ -1699,6 +1701,7 @@ Before versioned releases the work was grouped into phases. These notes describe
 [0.6.71]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.70...v0.6.71
 [0.6.70]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.69...v0.6.70
 
+[0.6.99]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.98...v0.6.99
 [0.6.98]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.97...v0.6.98
 [0.6.97]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.96...v0.6.97
 [0.6.96]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.95...v0.6.96
