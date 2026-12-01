@@ -1393,12 +1393,14 @@ def _planner_prompt(p,catalog=None,s=None,fresh=False,replan=None):
     extra=model_profiles.guidance_text(s,settings.data_dir,catalog) if s is not None else ''
     where=installation_text(s,settings) if s is not None else ''
     import project_intake
+    import estimate_learning
+    times=estimate_learning.planner_text(s,catalog)
     typed=project_types.planner_section(document(p).get('project_type'),settings,project_intake.values(document(p),settings))
     methods=project_types.guidance_packet(document(p).get('project_type'),settings)['text']
     text+='\n\nGeneral and selected-type methods:\n'+methods
     text+='\n\nSaved-intent contract:\n'+project_contract.prompt(document(p))
     if s is not None: text+='\n\n'+project_readiness.prompt(s,p,settings)
-    return text+('\n\n'+typed if typed else '')+('\n\nThis installation:\n'+where if where else '')+('\n'+extra if extra else '')
+    return text+('\n\n'+typed if typed else '')+('\n\nThis installation:\n'+where if where else '')+('\n'+extra if extra else '')+('\n\n'+times if times else '')
 
 
 def route_all(s,p,revision,agent,model,settings,actor,backups=None):

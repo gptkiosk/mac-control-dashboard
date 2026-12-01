@@ -213,6 +213,7 @@ def test_the_planner_prompt_carries_the_guidance_even_with_a_users_own_plan_text
         seed_runs(db, "google/gemma-4-31b-it:free", "implement", 3, 0)
         prompt = projects._planner_prompt(projects.get(db, p["id"]), [{"agent": "hermes", "models": ["google/gemma-4-31b-it:free"]}], db)
     assert "Model facts and track record" in prompt and "hermes/google/gemma-4-31b-it:free" in prompt
+    assert "Measured working time" not in prompt                  # nothing has finished here, so no learned times are claimed
     mine = settings.data_dir / "roles" / "custom"
     mine.mkdir(parents=True, exist_ok=True)
     shipped = (__import__("pathlib").Path(__file__).resolve().parents[3] / "packs/roles/delegator/plan.txt").read_text()
