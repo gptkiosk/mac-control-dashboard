@@ -7,7 +7,7 @@ import subprocess
 from functools import lru_cache
 from pathlib import Path
 
-__version__ = "0.6.95"
+__version__ = "0.6.96"
 
 
 def _build_info(repo: Path) -> dict:
