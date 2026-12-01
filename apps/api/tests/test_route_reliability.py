@@ -256,7 +256,7 @@ def test_a_free_model_the_provider_withdrew_is_not_tried_again_and_the_reason_is
         assert not projects._planning_route_allowed(s, settings, {'agent': 'hermes', 'model': 'vendor/gone:free'}, row)
         # The Coordinator's own configured model was withdrawn: planning moves to another allowed route instead of failing on it again.
         moved = projects.policy_coordinator(s, settings, row, {'agent': 'hermes', 'model': 'vendor/gone:free'})
-        assert moved['agent'] == 'hermes' and moved['model'] != 'vendor/gone:free'
+        assert (moved['agent'], moved['model']) == ('claude', 'claude-haiku-5-5')                       # the low-cost membership comes first
         run(s, card, stage='failed', error='HTTP 429: Provider returned error', model='vendor/gone:free'); s.commit()
         assert recovery.withdrawn_free(s, 'hermes', 'vendor/gone:free') is None                        # a later run that does not say so clears it
         assert all(r['hidden_because'] != 'The provider no longer offers this model for free' for r in route_catalog.for_feature(s, settings, 'coordinator', row)['hidden'])
@@ -275,3 +275,27 @@ def test_a_failed_plan_says_what_each_route_answered(app):
         assert detail == ('\nWhat the routes said:\n- Hermes · vendor/gone:free: ' + WITHDRAWN
                           + '\n- Hermes · vendor/busy:free: HTTP 429: Provider returned error')
         assert projects._planning_failure_detail(s, row, {**pipe, 'step': 'dispatch'}) == ''
+
+
+def test_a_project_can_name_a_membership_model_as_its_coordinator(app):
+    import route_catalog
+    c, sessions, settings, workspace = app
+    made = c.post('/api/projects', json={'title': 'Own coordinator', 'brief': 'Inspect one local file.', 'constraints': 'No writes.',
+        'working_dir': str(workspace), 'planner_agent': 'auto', 'coordinator_agent': 'claude', 'coordinator_model': 'claude-haiku-5-5'})
+    assert made.status_code == 201, made.text
+    p = made.json()
+    assert (p['document']['coordinator_agent'], p['document']['coordinator_model']) == ('claude', 'claude-haiku-5-5')
+    with sessions() as s:
+        row = s.get(Project, p['id'])
+        view = route_catalog.for_feature(s, settings, 'coordinator', row)
+        assert view['default'] == {'runtime': 'claude', 'model': 'claude-haiku-5-5'} and view['default_source'] == 'configured'
+        assert projects.policy_coordinator(s, settings, row, {'agent': 'hermes', 'model': 'openrouter/free'}) == {'agent': 'claude', 'model': 'claude-haiku-5-5'}
+    assert c.post(f"/api/projects/{p['id']}/plan", json={'revision': 1, 'approve_coordination': True}).status_code == 200
+    with sessions() as s:
+        row = s.get(Project, p['id']); pipe = json.loads(row.pipeline); card = s.get(Card, pipe['card_id'])
+        assert pipe['delegator'] == {'agent': 'claude', 'model': 'claude-haiku-5-5'}
+        assert (card.agent, card.model) == ('claude', 'claude-haiku-5-5')
+    # A project without one keeps the assigned Coordinator's own model.
+    other = project(c, workspace)
+    with sessions() as s:
+        assert projects.policy_coordinator(s, settings, s.get(Project, other['id']), {'agent': 'hermes', 'model': 'openrouter/free'})['agent'] == 'hermes'

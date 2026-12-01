@@ -111,7 +111,7 @@ async function save() {
       </fieldset>
 
       <fieldset data-testid="coordinator-section"><legend>Coordinator</legend>
-        <p class="muted small">The Coordinator, Hermes, reviews each brief and checks each plan. It reaches models through free or paid API, never a membership, so a membership-only policy leaves it nothing.</p>
+        <p class="muted small">The Coordinator reviews each brief and checks each plan. It is Hermes by default, on a free or paid API model; a membership model such as Claude Haiku can be chosen instead and does not depend on a free model staying available.</p>
         <ToggleSwitch :model-value="coordinatorPaid(policy)" :disabled="!managedCoordinatorPaid" label="Allow paid API for the Coordinator" data-testid="coordinator-paid" @update:model-value="setPaidCoordinator" />
         <p class="muted small switch-note">{{ managedCoordinatorPaid ? 'Paid models of the allowed providers become Coordinator choices. Each plan still asks for paid-planning approval, and a model whose price was never reviewed counts as paid. Other features keep the cost classes above.' : 'This installation\'s managed policy does not allow paid API for the Coordinator.' }}</p>
         <RoutePicker :key="'coordinator' + generation" feature="coordinator" label="Coordinator model" :model-value="policy.defaults.coordinator ?? null" automatic="Hermes's own configured model when allowed, else the first allowed" @update:model-value="c => setDefault('coordinator', c)" />

@@ -11,14 +11,14 @@ import ToggleSwitch from './ToggleSwitch.vue'
 import { COMMON_PROVIDERS, RUNTIMES, costLabel, emptyPolicy, previewRoutes, providerLabel, routeLabel, withCoordinatorPaid,
   type CatalogRoute, type Choice, type Feature, type FeatureRoutes, type Policy, type PolicyView, type Runtime } from '@/lib/routes'
 
-const props = defineProps<{ projectId: number; plannerAgent: string; plannerModel: string; routePolicy?: Policy | null; locked?: boolean; dirty?: boolean }>()
-const emit = defineEmits<{ planner: [value: { agent: string; model: string }]; policy: [value: Policy | null] }>()
+const props = defineProps<{ projectId: number; plannerAgent: string; plannerModel: string; coordinatorAgent?: string; coordinatorModel?: string; routePolicy?: Policy | null; locked?: boolean; dirty?: boolean }>()
+const emit = defineEmits<{ planner: [value: { agent: string; model: string }]; coordinator: [value: { agent: string; model: string }]; policy: [value: Policy | null] }>()
 const FEATURES: Feature[] = ['coordinator', 'planner', 'stories']
 type Preview = Partial<Record<Feature, FeatureRoutes>>
 
 const strip = ref<Preview>({}), stripError = ref('')
 const open = ref(false), app = ref<PolicyView | null>(null), dialog = ref<Preview>({})
-const choice = ref<Choice | null>(null), narrow = ref(false), draft = ref<Policy>(emptyPolicy()), coordinatorPaid = ref(false)
+const choice = ref<Choice | null>(null), coordinatorPick = ref<Choice | null>(null), narrow = ref(false), draft = ref<Policy>(emptyPolicy()), coordinatorPaid = ref(false)
 
 function find(r: FeatureRoutes | undefined, c: Choice | null): CatalogRoute | null { return r && c ? r.allowed.find(x => x.runtime === c.runtime && x.model === c.model) ?? null : null }
 function describe(r: FeatureRoutes | undefined, c: Choice | null) {
@@ -30,6 +30,8 @@ function describe(r: FeatureRoutes | undefined, c: Choice | null) {
 // The planner a project uses: its own when one is set, else the Planner default from AI & models (what planning picks first on Automatic).
 const appPlanner = computed(() => { const r = strip.value.planner; return r?.default && ['app', 'managed', 'project'].includes(r.default_source ?? '') ? r.default : null })
 const plannerChoice = computed<Choice | null>(() => props.plannerAgent !== 'auto' && props.plannerModel ? { runtime: props.plannerAgent as Runtime, model: props.plannerModel } : null)
+// The Coordinator a project uses: its own when one is set, else the app's (the assigned Coordinator agent and its model).
+const coordinatorChoice = computed<Choice | null>(() => props.coordinatorAgent && props.coordinatorAgent !== 'auto' && props.coordinatorModel ? { runtime: props.coordinatorAgent as Runtime, model: props.coordinatorModel } : null)
 const scope = computed(() => (strip.value.coordinator?.scope.managed ? 'Managed · ' : '') + (props.routePolicy ? 'Narrowed for this project' : 'App policy') + (props.dirty ? ' · not saved' : ''))
 function problems(p: Preview) { return FEATURES.map(f => p[f]?.empty_reason).filter((x): x is string => !!x) }
 
@@ -67,11 +69,14 @@ const appCoordinatorPaid = computed(() => {
   const rule = (p: Policy | null) => !p || (p.features.coordinator ?? p).cost.paid
   return rule(a.app) && rule(a.managed)
 })
-const coordinatorRow = computed(() => { const r = dialog.value.coordinator; return r ? find(r, r.default) : null })
+const coordinatorRow = computed(() => { const r = dialog.value.coordinator; return r ? find(r, coordinatorPick.value ?? r.default) : null })
+// What Automatic means for the Coordinator: the app's own route, shown by name so the choice is not a blind one.
+const coordinatorAutomatic = computed(() => { const r = strip.value.coordinator; const d = coordinatorChoice.value ? null : r?.default; return d ? `App Coordinator: ${routeLabel(d)}` : 'The app Coordinator and its own model (Settings → AI & models → Coordinator)' })
 
 async function change() {
   app.value = await getJson<PolicyView>('/api/routes/policy')
   choice.value = plannerChoice.value
+  coordinatorPick.value = coordinatorChoice.value
   narrow.value = !!props.routePolicy
   const saved: Policy | null = props.routePolicy ? JSON.parse(JSON.stringify(props.routePolicy)) : null
   coordinatorPaid.value = !!saved?.features?.coordinator?.cost.paid
@@ -87,6 +92,7 @@ function toggle(kind: 'providers' | 'runtimes', item: string, on: boolean) {
 }
 function apply() {
   emit('planner', choice.value ? { agent: choice.value.runtime, model: choice.value.model } : { agent: 'auto', model: '' })
+  emit('coordinator', coordinatorPick.value ? { agent: coordinatorPick.value.runtime, model: coordinatorPick.value.model } : { agent: 'auto', model: '' })
   emit('policy', effective.value)
   open.value = false
 }
@@ -98,7 +104,7 @@ defineExpose({ reload: loadStrip })
     <h2 class="settings-title">Project settings</h2>
     <span class="eyebrow">ROUTES · {{ scope.toUpperCase() }}</span>
     <ul>
-      <li><span class="muted">Coordinator</span> {{ describe(strip.coordinator, strip.coordinator?.default ?? null) }}</li>
+      <li data-testid="strip-coordinator"><span class="muted">Coordinator</span> {{ describe(strip.coordinator, coordinatorChoice ?? strip.coordinator?.default ?? null) }}<span v-if="coordinatorChoice" class="muted small"> · set for this project</span></li>
       <li data-testid="strip-planner"><span class="muted">Planner</span>{{ ' ' }}
         <template v-if="plannerChoice">{{ describe(strip.planner, plannerChoice) }} <span class="muted small">· set for this project</span>
           <button v-if="!locked && strip.planner && !find(strip.planner, plannerChoice)" type="button" class="btn small-btn" data-testid="use-app-planner" @click="emit('planner', { agent: 'auto', model: '' })">Use app default</button></template>
@@ -116,9 +122,8 @@ defineExpose({ reload: loadStrip })
     <form @submit.prevent="apply">
       <h2 id="routes-title">Project routes</h2>
       <section class="coordinator" data-testid="dialog-coordinator" aria-label="Coordinator">
-        <strong>Coordinator</strong>
-        <span>{{ describe(dialog.coordinator, dialog.coordinator?.default ?? null) }}</span>
-        <p class="muted small">Hermes (Settings → AI & models → Coordinator) reviews the brief and checks the plan. It reaches models through free or paid API, never a membership.</p>
+        <RoutePicker v-model="coordinatorPick" feature="coordinator" :project-id="projectId" :routes="dialog.coordinator ?? null" label="Coordinator" :automatic="coordinatorAutomatic" />
+        <p class="muted small">The Coordinator reviews the brief and checks the plan. Automatic uses the app's Coordinator. Pick a membership model such as Claude Haiku here if free models keep failing; the choice applies to this project only.</p>
         <p v-if="dialog.coordinator?.empty_reason" class="notice-warn small" role="alert" data-testid="coordinator-warning">
           With these choices the Coordinator has no allowed model, so planning cannot start. {{ dialog.coordinator.empty_reason.replace(/^No Coordinator route is allowed\. /, '') }}
           Turn on free models (with a provider that offers them, or "Also offer free models from any provider"), allow paid API for the Coordinator only, or keep Same as app.

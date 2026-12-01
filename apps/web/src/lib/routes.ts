@@ -131,7 +131,7 @@ export function setCoordinatorPaid(policy: Policy, on: boolean): Policy {
 }
 export function coordinatorPaid(policy: Policy) { return (policy.features.coordinator ?? policy).cost.paid }
 
-/** The Coordinator is Hermes (Settings → AI & models → Coordinator), which reaches models only through free or paid API, never a membership. A project's
+/** The Coordinator is Hermes by default (Settings → AI & models → Coordinator), which reaches models only through free or paid API. A project's
  *  "paid API for the Coordinator only" exception is a Coordinator rule that follows the project's providers and models. */
 export function withCoordinatorPaid(policy: Policy, on: boolean): Policy {
   const next: Policy = JSON.parse(JSON.stringify(policy))
