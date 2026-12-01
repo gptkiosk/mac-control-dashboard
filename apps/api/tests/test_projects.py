@@ -1026,7 +1026,7 @@ def test_story_context_digests_the_lineage_keeps_direct_text_and_writes_the_full
         payload=json.loads(raw.split('Run output is proposed evidence; operator acceptance is required.\n',1)[1])
         by_card={m['card_id']:m for m in payload['accepted_memory'] if m['kind']=='handoff'}
         assert '[digest of' in by_card[ids['a']]['text'] and len(by_card[ids['a']]['text'])<=projects.CONTEXT_DIGEST_LIMIT     # earlier story: digest
-        assert len(by_card[ids['b']]['text'])>projects.CONTEXT_DIGEST_LIMIT                                                    # direct prerequisite: fuller text
+        assert by_card[ids['b']]['text']==long_handoff('B',3000).strip()                                                       # direct prerequisite: its whole report
         assert payload['memory_compaction']['digested']>=1
         path=Path(payload['memory_compaction']['full_ledger'])
         assert path.is_file() and path.stat().st_mode & 0o777==0o600 and path.parent.name=='project-ledgers'
@@ -1034,6 +1034,39 @@ def test_story_context_digests_the_lineage_keeps_direct_text_and_writes_the_full
         assert 'Filler detail line.' in ledger and ledger.count('# A handoff')==1 and ledger.count('# B handoff')==1            # nothing omitted there
         assert ledger.startswith('<!-- last_id:')
         before=path.stat().st_mtime_ns; projects.context(db,db.get(Project,1),'c'); assert path.stat().st_mtime_ns==before        # rewritten only when it changed
+
+def test_a_story_is_given_the_whole_report_of_the_story_it_acts_on(app):
+    """A fix story acts on a review's findings. A digest drops them, and a sandboxed run cannot open the ledger file the digest points at."""
+    p=active(app,[node('a'),node('review',depends_on=['a']),node('fix',depends_on=['review'])]);c,s,wd,settings=app
+    ids={t['node_key']:t['card_id'] for t in p['tasks'] if t['role']=='story'}
+    report='**Review completed. The draft needs corrections.**\n\n'+'\n'.join(f'{i}. Finding {i}: line {i*7} states a figure the source does not support. '+'Detail. '*66 for i in range(1,15)).strip()
+    assert 8000<len(report)<projects.CONTEXT_DIRECT_LIMIT
+    with s.begin() as db:
+        project=db.get(Project,1)
+        projects.memory(db,project,'handoff',long_handoff('A',6000),'claude',ids['a'])
+        projects.memory(db,project,'handoff',report,'codex',ids['review'])
+    def memory_for(story):
+        with s() as db:
+            raw=projects.context(db,db.get(Project,1),story)
+        return {m['card_id']:m['text'] for m in json.loads(raw.split('Run output is proposed evidence; operator acceptance is required.\n',1)[1])['accepted_memory'] if m['kind']=='handoff'}
+    got=memory_for('fix')
+    assert got[ids['review']]==report and 'Finding 14' in got[ids['review']]            # every finding, not a digest
+    assert '[digest of' in got[ids['a']]                                                # the earlier story is still a digest, and still present
+    with s.begin() as db:                                                               # the longest report the ledger stores still arrives whole
+        projects.memory(db,db.get(Project,1),'handoff','# Huge\n'+'x'*40000,'codex',ids['review'])
+    huge=memory_for('fix')[ids['review']]
+    assert len(huge)==12000 and '[digest of' not in huge
+
+def test_many_direct_prerequisites_share_one_allowance(app):
+    keys=[f'd{i}' for i in range(6)]
+    p=active(app,[node(k) for k in keys]+[node('z',depends_on=keys)]);c,s,wd,settings=app
+    ids={t['node_key']:t['card_id'] for t in p['tasks'] if t['role']=='story'}
+    with s.begin() as db:
+        for k in keys: projects.memory(db,db.get(Project,1),'handoff',long_handoff(k,11000),'claude',ids[k])
+    with s() as db:
+        raw=projects.context(db,db.get(Project,1),'z')
+    texts=[m['text'] for m in json.loads(raw.split('Run output is proposed evidence; operator acceptance is required.\n',1)[1])['accepted_memory'] if m['kind']=='handoff']
+    assert len(texts)==6 and all(len(x)<=projects.CONTEXT_DIRECT_TOTAL//6 for x in texts) and sum(map(len,texts))<=projects.CONTEXT_DIRECT_TOTAL
 
 def test_prompt_puts_the_stable_parts_first_and_the_story_last(app):
     p=active(app,[dict(node('a'),title='Story A'),dict(node('b'),title='Story B')]);c,s,wd,settings=app

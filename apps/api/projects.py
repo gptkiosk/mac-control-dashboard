@@ -45,7 +45,9 @@ CONTEXT_PAYLOAD_BUDGET = 16 * 1024
 AMENDMENT_LIMIT = 3000   # characters of brief amendments every story carries, newest first; all of them are in the brief file
 BRIEF_LIMIT = 6000    # what every story carries of the brief; a longer one is cut with a pointer to the full file (brief_path)
 CONTEXT_MEMORY_LIMIT = 2000
-CONTEXT_DIRECT_LIMIT = 3500   # a direct prerequisite's handoff keeps this much of its own text
+CONTEXT_DIRECT_LIMIT = 12000  # a direct prerequisite's handoff is carried in full up to this: the story acts on it, and a sandboxed run cannot open the ledger file
+CONTEXT_DIRECT_TOTAL = 24000  # shared by every direct prerequisite's entries, so many prerequisites cannot crowd out the rest
+CONTEXT_DIRECT_FLOOR = 3500   # the least a direct prerequisite's entry keeps, however many there are
 CONTEXT_DIGEST_LIMIT = 700    # an earlier story in the lineage is a digest; the rest is in the ledger file
 CONTEXT_TAIL_LIMIT = 450
 CONTEXT_LEDGER_SCAN = 250
@@ -2068,11 +2070,15 @@ def context(s,p,story=None,workspace=None):
     digested=0
     # A bounded brief keeps every story's prompt small; the cut-off names the file with the rest, so nothing is lost.
     budget=CONTEXT_PAYLOAD_BUDGET+max(0,len(str(d['brief'])[:BRIEF_LIMIT].encode())-5000)
+    is_direct=lambda r:r.card_id in direct_cards and r.kind in ('handoff','checkpoint')
+    direct_limit=max(CONTEXT_DIRECT_FLOOR,min(CONTEXT_DIRECT_LIMIT,CONTEXT_DIRECT_TOTAL//max(1,sum(1 for r in candidates if is_direct(r)))))
+    # The budget grows by what the direct prerequisites' reports need beyond the old digest size, so carrying them in full drops nothing else.
+    budget+=sum(max(0,len(_digest(r.text,direct_limit).encode())-CONTEXT_DIRECT_FLOOR) for r in candidates if is_direct(r))
     for r in candidates:
         ref=f'ledger #{r.id}'
-        # Full text for what the story builds on directly, a digest for the rest of the lineage and a
-        # shorter one for everything else. Nothing is lost: the full text is in the ledger file.
-        if r.card_id in direct_cards and r.kind in ('handoff','checkpoint'):text=_digest(r.text,CONTEXT_DIRECT_LIMIT,ref)
+        # Full text for what the story builds on directly (it has to act on it, and a sandboxed run cannot open the ledger file), a digest
+        # for the rest of the lineage and a shorter one for everything else. The full text of everything is in the ledger file.
+        if is_direct(r):text=_digest(r.text,direct_limit,ref)
         elif r.card_id in relevant_cards:text=_digest(r.text,CONTEXT_DIGEST_LIMIT,ref)
         elif r.kind=='decision':text=_digest(r.text,300,ref)
         else:text=_digest(r.text,CONTEXT_TAIL_LIMIT,ref)

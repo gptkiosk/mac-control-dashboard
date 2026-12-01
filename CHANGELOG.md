@@ -10,6 +10,13 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+### Fixed
+
+- **A story is given the whole report of the story it acts on.** A story that applies a review's findings, such as fixes after a fact-check,
+  was sent only a 3,500-character digest of that report with a pointer to the project's ledger file. A sandboxed run cannot open that file,
+  so the story stopped with "I can't read the report". A direct prerequisite's report is now carried whole (up to 12,000 characters, the
+  most the ledger stores for one entry; several direct prerequisites share 24,000). Earlier stories in the chain are still digests.
+
 ## [0.6.99] - 2026-12-01
 
 ### Changed
