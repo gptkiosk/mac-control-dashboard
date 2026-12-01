@@ -10,6 +10,8 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+## [0.6.98] - 2026-12-01
+
 ### Changed
 - Every step of **New project** and **Review & submit** has the same finished
   look: a heading, one line of guidance and titled blocks. **Approve and
@@ -1690,6 +1692,7 @@ Before versioned releases the work was grouped into phases. These notes describe
 [0.6.71]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.70...v0.6.71
 [0.6.70]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.69...v0.6.70
 
+[0.6.98]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.97...v0.6.98
 [0.6.97]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.96...v0.6.97
 [0.6.96]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.95...v0.6.96
 [0.6.95]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.94...v0.6.95
