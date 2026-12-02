@@ -160,3 +160,152 @@ def test_push_waits_for_the_sign_off_needs_a_token_and_records_ids_not_the_token
     saved = upubhub_push.receipt_path(settings, 1).read_text()
     notes = json.dumps(c.get("/api/projects/1").json()["memory"])
     assert TOKEN not in saved and TOKEN not in notes and "/classes/12" in notes
+
+
+# ------------------------------------------------------------------------------------------------ a newsletter issue, saved as a draft
+
+import upubhub_issue
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 64
+ISSUE = """# Issue #3: The Hallway Conference
+
+*It only held once the app stopped guessing.*
+
+*Last time I wrote down a lesson.*
+
+![A man holds a phone in a narrow hallway.](img/hallway.png)
+
+*AI illustration*
+
+---
+
+## Cold open
+
+You ask a podcast a question out loud.
+"""
+
+
+def write_issue(root, text=ISSUE, **meta):
+    (root / "issue" / "img").mkdir(parents=True, exist_ok=True)
+    (root / "issue" / "issue.md").write_text(text)
+    (root / "issue" / "img" / "hallway.png").write_bytes(PNG)
+    (root / "issue" / "meta.json").write_text(json.dumps({
+        "title": "Issue #3: The Hallway Conference", "subtitle": "It only held once the app stopped guessing.",
+        "preview_line": "The conversation stayed in one room.",
+        "pictures": [{"file": "img/hallway.png", "description": "A man holds a phone in a narrow hallway.", "caption": "AI illustration"}], **meta}))
+
+
+class FakeNewsletters(FakeUpubhub):
+    """Answers the newsletter routes like upubhub 1.61 does."""
+
+    def __init__(self, newsletters=None, fail=None):
+        super().__init__(fail)
+        self.newsletters = [{"work_id": 41, "title": "Build Notes", "slug": "build-notes", "issues": 3}] if newsletters is None else newsletters
+
+    def __call__(self, request, timeout=None):
+        path = request.full_url.split("upubhub.test", 1)[1]
+        if path == "/api/v1/publish/assets" or path in self.fail:
+            return super().__call__(request, timeout)
+        body = request.data
+        self.calls.append({"method": request.get_method(), "path": path, "auth": request.get_header("Authorization"), "json": json.loads(body) if body else None})
+        if path == "/api/v1/publish/newsletters":
+            return io.BytesIO(json.dumps(self.newsletters).encode())
+        work = int(path.split("/")[5])
+        return io.BytesIO(json.dumps({"work_id": work, "chapter_id": 512, "order_index": 4, "status": "draft", "created": True, "changed": True,
+                                      "edit_path": f"/dashboard/works/{work}/chapters/512"}).encode())
+
+
+def push_issue(root, opener, **kw):
+    return upubhub_issue.push(root, TOKEN, base="https://upubhub.test", opener=opener, **kw)
+
+
+def test_an_issue_is_saved_as_a_draft_with_its_picture_and_fields(tmp_path):
+    write_issue(tmp_path)
+    assert upubhub_issue.is_issue(tmp_path)
+    info = upubhub_issue.plan(tmp_path)
+    assert info["kind"] == "newsletter_issue" and info["images"] == 1 and info["issue_id"] == "issue-3" and info["problems"] == []
+    up = FakeNewsletters()
+    receipt = push_issue(tmp_path, up)
+    assert [(c["method"], c["path"]) for c in up.calls] == [
+        ("GET", "/api/v1/publish/newsletters"), ("POST", "/api/v1/publish/assets"), ("PUT", "/api/v1/publish/newsletters/41/issues/build-notes:issue-3")]
+    assert {c["auth"] for c in up.calls} == {f"Bearer {TOKEN}"}
+    sent = up.calls[-1]["json"]
+    assert sent["title"] == "Issue #3: The Hallway Conference" and sent["subtitle"] == "It only held once the app stopped guessing."
+    assert sent["preview_text"] == "The conversation stayed in one room." and sent["external_source"] == "dashboard-template"
+    body = sent["body_markdown"]
+    # The title and subtitle are fields, not text; the picture is on upubhub's storage with its description and caption.
+    assert not body.startswith("#") and "It only held once" not in body and body.startswith("*Last time I wrote down a lesson.*")
+    assert '![A man holds a phone in a narrow hallway.](https://cdn.upubhub.test/img/cart.jpg "AI illustration")' in body
+    assert "*AI illustration*" not in body and "## Cold open" in body and "img/hallway.png" not in body
+    assert receipt["issue"] == {"external_id": "build-notes:issue-3", "chapter_id": 512, "created": True, "changed": True, "status": "draft",
+                                "title": "Issue #3: The Hallway Conference", "url_path": "/dashboard/works/41/chapters/512"}
+    assert TOKEN not in json.dumps(receipt)
+    again = FakeNewsletters()
+    push_issue(tmp_path, again, previous=receipt)
+    assert [c["path"] for c in again.calls].count("/api/v1/publish/assets") == 0                 # the picture is uploaded once
+
+
+def test_an_issue_with_a_broken_picture_sends_nothing_and_placeholders_are_only_noted(tmp_path):
+    write_issue(tmp_path, ISSUE.replace("img/hallway.png", "../../secrets.png") + "\nBen's idea: [placeholder: one line]\n")
+    info = upubhub_issue.plan(tmp_path)
+    assert any("secrets.png" in p for p in info["problems"]) and any("placeholders" in n for n in info["notes"])
+    up = FakeNewsletters()
+    with pytest.raises(upubhub_push.PushError, match="fix them first"):
+        push_issue(tmp_path, up)
+    assert up.calls == []
+    write_issue(tmp_path, ISSUE.replace("![A man holds a phone in a narrow hallway.]", "![]"))
+    assert any("no description" in p for p in upubhub_issue.plan(tmp_path)["problems"])
+
+
+def test_the_newsletter_is_the_named_one_or_the_only_one(tmp_path):
+    two = [{"work_id": 41, "title": "Build Notes", "slug": "build-notes"}, {"work_id": 52, "title": "Side Notes", "slug": "side-notes"}]
+    write_issue(tmp_path)
+    with pytest.raises(upubhub_push.PushError, match="more than one newsletter"):
+        push_issue(tmp_path, FakeNewsletters(two))
+    with pytest.raises(upubhub_push.PushError, match="no newsletter yet"):
+        push_issue(tmp_path, FakeNewsletters([]))
+    write_issue(tmp_path, newsletter="side notes")
+    up = FakeNewsletters(two)
+    assert push_issue(tmp_path, up)["newsletter"] == {"work_id": 52, "title": "Side Notes"}
+    assert up.calls[-1]["path"] == "/api/v1/publish/newsletters/52/issues/side-notes:issue-3"
+    write_issue(tmp_path, newsletter="Other")
+    with pytest.raises(upubhub_push.PushError, match='No newsletter titled "Other"'):
+        push_issue(tmp_path, FakeNewsletters(two))
+
+
+def test_upubhubs_refusal_of_a_published_issue_is_passed_on(tmp_path):
+    write_issue(tmp_path)
+    with pytest.raises(upubhub_push.PushError) as exc:
+        push_issue(tmp_path, FakeNewsletters(fail={"/api/v1/publish/newsletters/41/issues/build-notes:issue-3": 409}))
+    assert "(409): Not today." in str(exc.value) and TOKEN not in str(exc.value)
+
+
+def test_the_issue_push_is_offered_on_the_upubhub_story_even_when_it_is_done(app, monkeypatch):  # noqa: F811
+    from tests.test_pipeline_packs import pack_files
+    c, s, wd, settings = app
+    pp.install(settings, pack_files(connectors=["upubhub-push"]), "0.6.90")
+    write_issue(Path(wd))
+    p = active(app, [dict(node("art", title="Generate the picture"), assignee="human", model="", mode="read"),
+                     dict(node("review", title="Review draft and publish in upubhub", depends_on=["art"]), assignee="human", model="", mode="read")],
+               project_type="course-test")
+    ids = {t["node_key"]: t["card_id"] for t in p["tasks"] if t["role"] == "story"}
+    url = f"/api/projects/1/stories/{ids['review']}/upubhub-push"
+    assert c.get(f"/api/projects/1/stories/{ids['art']}/upubhub-push").status_code == 404
+    body = c.get(url).json()
+    assert body["plan"]["kind"] == "newsletter_issue" and body["plan"]["title"].startswith("Issue #3") and body["problems"] == [] and len(body["blocked_by"]) == 1
+    assert c.put("/api/profile/credentials/upubhub", json={"value": TOKEN}).status_code == 200
+    seen = {}
+
+    def fake(root, token, **kw):
+        seen.update(token=token, base=kw["base"])
+        return {"kind": "newsletter_issue", "newsletter": {"work_id": 41, "title": "Build Notes"}, "images": {},
+                "issue": {"external_id": "build-notes:issue-3", "title": "Issue #3: The Hallway Conference", "status": "draft", "url_path": "/dashboard/works/41/chapters/512"}}
+    monkeypatch.setattr(upubhub_issue, "push", fake)
+    assert c.post(url).status_code == 409 and seen == {}                                          # the earlier story is not done
+    for key in ("art", "review"):
+        assert c.post(f"/api/projects/1/stories/{ids[key]}/accept", json={"summary": "Done."}).status_code == 200
+    r = c.post(url)                                                                               # the story is done; a draft may still be saved
+    assert r.status_code == 200 and seen == {"token": TOKEN, "base": "https://upubhub.com"}
+    assert c.get(url).json()["last"]["issue"]["url_path"] == "/dashboard/works/41/chapters/512"
+    notes = json.dumps(c.get("/api/projects/1").json()["memory"])
+    assert TOKEN not in notes and "as a draft issue" in notes and "Nothing was published or sent" in notes

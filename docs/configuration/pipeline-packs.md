@@ -69,6 +69,24 @@ its assessment settings. A textbook package stops after the topics; a lesson-pla
 - `MAC_CONTROL_UPUBHUB_URL` points the connector at another upubhub, for example `http://127.0.0.1:8000` for a local test stack
   (https otherwise).
 
+
+### A newsletter issue, saved as a draft
+
+A template that writes one newsletter issue (`issue/issue.md`, `issue/meta.json`, pictures under `issue/`) can name the same
+connector (`apps/api/upubhub_issue.py`). It needs upubhub 1.61 or newer and an ordinary upubhub token (no class scope).
+
+- **Where:** on the project's human upubhub story: one whose title names upubhub and says push, publish or draft, and not approve.
+  It stays available after that story is done, so a finished issue can still be saved.
+- **What goes up:** the pictures the text names (once per file), then the issue with its title, subtitle and preview line from
+  `meta.json`. The title heading and a repeated subtitle line are taken out of the text because they are fields on upubhub. An italic
+  line directly under a picture becomes that picture's caption.
+- **Which newsletter:** the one whose title equals `"newsletter"` in `meta.json`, or the account's only newsletter. The newsletter
+  must already exist on upubhub; the push never creates one.
+- **Draft only:** upubhub saves a draft and publishes, schedules and emails nothing. The operator opens the draft there, reviews it
+  and publishes it. Saving again updates the same draft; once the issue is published, upubhub refuses further saves.
+- **Checks before sending:** every picture is a file inside `issue/` with a description. Author placeholders left in the text are
+  listed as notes and do not stop the save.
+
 ## What a pack can and cannot do
 
 A pack is data: JSON and Markdown. It gives the planner a project type (planner text, failure points, sign-offs, plan checks, intake questions) and short format guides. A pack may replace the general software guides (development practice, security) for its own types, so a course plan does not spend its guidance budget on deployment advice; it can only choose among shipped guides for that.

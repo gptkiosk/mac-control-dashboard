@@ -47,3 +47,24 @@ it('pushes and links to what landed on upubhub', async () => {
   expect(w.get('[data-action=upubhub-push]').text()).toContain('Push again')
   w.unmount()
 })
+
+it('offers a newsletter issue as a draft, on the review story too, and links to the draft afterwards', async () => {
+  let pushed = false
+  const issue = () => status({ plan: { kind: 'newsletter_issue', title: 'Issue #3: The Hallway Conference', words: 1200, images: 1, newsletter: 'Build Notes', preview_text: 'One room.' },
+    notes: ['The text still has author placeholders ([placeholder: one line]).'],
+    last: pushed ? { kind: 'newsletter_issue', pushed_at: '2026-12-01T20:00:00Z', newsletter: { title: 'Build Notes' }, issue: { title: 'Issue #3: The Hallway Conference', status: 'draft', url_path: '/dashboard/works/41/chapters/512' } } : null })
+  const f = stubFetch((u, init) => { if (init?.method === 'POST') { pushed = true; return { body: {} } } return { body: issue() } })
+  const w = mount(ProjectUpubhubPush, { props: { card: card('Review draft and publish in upubhub') }, ...stubs }); await flushPromises()
+  expect(w.get('[data-testid=push-issue-lede]').text()).toContain('Nothing is published and no email is sent')
+  expect(w.text()).toContain('1200 words · 1 picture')
+  expect(w.get('[data-testid=push-notes]').text()).toContain('author placeholders')
+  expect(w.text()).not.toContain('private drafts')
+  const go = w.get('[data-action=upubhub-push]')
+  expect(go.text()).toBe('Save as a draft on upubhub'); expect(go.attributes('disabled')).toBeUndefined()
+  await go.trigger('click'); await flushPromises()
+  expect(calls(f, 'POST', '/api/projects/3/stories/41/upubhub-push')).toHaveLength(1)
+  const done = w.get('[data-testid=push-issue-result]')
+  expect(done.text()).toContain('not published'); expect(done.get('a').attributes('href')).toBe('https://upubhub.com/dashboard/works/41/chapters/512')
+  expect(w.get('[data-action=upubhub-push]').text()).toBe('Save the draft again')
+  w.unmount()
+})

@@ -10,6 +10,14 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+### Added
+
+- **Save a newsletter issue to upubhub as a draft.** A project that writes one newsletter issue (the Build Notes template, from pack
+  0.3.0) now has the upubhub button the class templates have. It uploads the issue's pictures and saves the title, subtitle, preview
+  line and text as a draft of your own newsletter. Nothing is published and no email is sent: you open the draft on upubhub, check it,
+  and publish it there. Saving again updates the same draft. The button is on the project's upubhub story and stays available after
+  that story is done. It needs upubhub 1.61 or newer and a upubhub token saved in Private credentials.
+
 ## [0.6.101] - 2026-12-01
 
 ### Added
