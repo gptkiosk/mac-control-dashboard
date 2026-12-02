@@ -259,9 +259,21 @@ def _upubhub_story(s,project_id,card_id):
     title=str(node.get('title','')).lower()
     # The push story ("Push the course to upubhub"), never the sign-off before it ("Approve the course for upubhub"): the push must
     # wait for that sign-off, which the dependency check below enforces.
-    if c.assignee_type!='human' or 'upubhub' not in title or 'push' not in title or 'approve' in title:
+    # A newsletter issue is saved as a draft and nothing else, so its story may be worded as the push, the draft or the review in upubhub
+    # (a plan made before the push existed ends on "Review draft and publish in upubhub"), and may already be done.
+    import upubhub_issue
+    words=('push','publish','draft') if upubhub_issue.is_issue(Path(c.working_dir or doc['working_dir'])) else ('push',)
+    if c.assignee_type!='human' or 'upubhub' not in title or not any(w in title for w in words) or 'approve' in title:
         raise HTTPException(404,'Push to upubhub is on the project’s upubhub push story.')
     return p,c,doc
+
+def _upubhub_issue_status(s,identity,p,c,doc,settings):
+    import profiles, upubhub_issue, upubhub_push
+    try: info=upubhub_issue.plan(Path(c.working_dir or doc['working_dir']))
+    except upubhub_push.PushError as exc: info={'kind':upubhub_issue.KIND,'error':str(exc),'problems':[],'notes':[]}
+    return {'plan':{k:v for k,v in info.items() if k not in {'problems','notes'}},'blocked_by':[b['reason'] for b in projects.dependency_blocks(s,c.id)],
+            'token_saved':profiles.credential(s,identity,'upubhub',settings) is not None,'target':settings.upubhub_url,
+            'problems':info.get('problems',[]),'notes':info.get('notes',[]),'last':upubhub_push.last_receipt(settings,p.id)}
 
 @router.get('/{project_id}/stories/{card_id}/upubhub-push')
 def upubhub_push_status(project_id:int,card_id:int,request:Request,s:Session=Depends(get_session)):
@@ -269,6 +281,8 @@ def upubhub_push_status(project_id:int,card_id:int,request:Request,s:Session=Dep
     import course_package, profiles, upubhub_push
     identity=actor(request);p,c,doc=_upubhub_story(s,project_id,card_id);settings=get_settings()
     root=Path(c.working_dir or doc['working_dir']);answers=doc.get('intake_answers') or {}
+    import upubhub_issue
+    if upubhub_issue.is_issue(root): return _upubhub_issue_status(s,identity,p,c,doc,settings)
     try: info=upubhub_push.plan(root)
     except upubhub_push.PushError as exc: info={'error':str(exc)}
     check=course_package.check(root,course_package.expected_code(answers),provided=answers.get('content_source')=='provided')
@@ -286,6 +300,19 @@ def upubhub_push_action(project_id:int,card_id:int,request:Request,s:Session=Dep
     token=profiles.credential(s,identity,'upubhub',settings)
     if not token: raise HTTPException(409,'Save a upubhub token in General → Private credentials first. Create it in upubhub Connections and tick Also allow pushing classes.')
     answers=doc.get('intake_answers') or {}
+    import upubhub_issue
+    root=Path(c.working_dir or doc['working_dir'])
+    if upubhub_issue.is_issue(root):
+        # A newsletter issue: saved as a draft of the operator's own newsletter. upubhub publishes and emails nothing in answer.
+        try: receipt=upubhub_issue.push(root,token,base=settings.upubhub_url,previous=upubhub_push.last_receipt(settings,p.id))
+        except upubhub_push.PushError as exc: raise HTTPException(exc.status,str(exc)) from None
+        finally: token=None
+        upubhub_push.save_receipt(settings,p.id,receipt)
+        write(s)
+        projects.memory(s,p,'checkpoint',f"Saved \"{receipt['issue']['title']}\" to {settings.upubhub_url} as a draft issue of the newsletter "
+                        f"\"{receipt['newsletter']['title']}\": {receipt['issue']['external_id']} → {receipt['issue']['url_path']}. Nothing was published or sent.",identity,c.id)
+        s.commit()
+        return receipt
     try:
         receipt=upubhub_push.push(Path(c.working_dir or doc['working_dir']),token,base=settings.upubhub_url,expected_code=course_package.expected_code(answers),
                                   provided=answers.get('content_source')=='provided',tool=settings.product_name,previous=upubhub_push.last_receipt(settings,p.id))
