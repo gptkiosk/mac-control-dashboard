@@ -10,6 +10,8 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+## [0.6.104] - 2026-12-02
+
 ### Fixed
 
 - **A fix story could not see the review it was meant to apply.** A story is given the whole report of each story it depends on, but
@@ -1750,6 +1752,7 @@ Before versioned releases the work was grouped into phases. These notes describe
 [0.6.71]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.70...v0.6.71
 [0.6.70]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.69...v0.6.70
 
+[0.6.104]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.103...v0.6.104
 [0.6.103]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.102...v0.6.103
 [0.6.102]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.101...v0.6.102
 [0.6.101]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.100...v0.6.101
