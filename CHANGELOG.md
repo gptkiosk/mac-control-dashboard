@@ -10,6 +10,8 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+## [0.6.102] - 2026-12-01
+
 ### Added
 
 - **Save a newsletter issue to upubhub as a draft.** A project that writes one newsletter issue (the Build Notes template, from pack
@@ -1735,6 +1737,7 @@ Before versioned releases the work was grouped into phases. These notes describe
 [0.6.71]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.70...v0.6.71
 [0.6.70]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.69...v0.6.70
 
+[0.6.102]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.101...v0.6.102
 [0.6.101]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.100...v0.6.101
 [0.6.100]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.99...v0.6.100
 [0.6.99]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.98...v0.6.99
