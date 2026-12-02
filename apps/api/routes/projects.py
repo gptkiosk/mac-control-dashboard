@@ -298,7 +298,7 @@ def upubhub_push_action(project_id:int,card_id:int,request:Request,s:Session=Dep
     identity=actor(request);p,c,doc=_upubhub_story(s,project_id,card_id);settings=get_settings()
     if projects.dependency_blocks(s,c.id): raise HTTPException(409,'Finish the earlier stories, including the final sign-off, before pushing to upubhub.')
     token=profiles.credential(s,identity,'upubhub',settings)
-    if not token: raise HTTPException(409,'Save a upubhub token in General → Private credentials first. Create it in upubhub Connections and tick Also allow pushing classes.')
+    if not token: raise HTTPException(409,'Save a upubhub token in General → Private credentials first. Create it in upubhub (dashboard → Write → Connections) and tick Also allow pushing classes.')
     answers=doc.get('intake_answers') or {}
     import upubhub_issue
     root=Path(c.working_dir or doc['working_dir'])

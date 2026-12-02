@@ -61,7 +61,7 @@ watch(() => [props.card.id, props.card.project?.id], load)
       <p v-if="status.plan.title" class="small">{{ status.plan.title }} · {{ status.plan.lessons }} lesson{{ status.plan.lessons === 1 ? '' : 's' }}<template v-if="status.plan.images"> · {{ status.plan.images }} image{{ status.plan.images === 1 ? '' : 's' }}</template></p>
       </template>
       <p v-if="blocked" class="notice-warn small" data-testid="push-blocked">Finish the earlier stories first, including your final sign-off. {{ status.blocked_by.join(' ') }}</p>
-      <p v-if="!status.token_saved" class="notice-warn small" data-testid="push-token">Save a upubhub token first: in upubhub open Connections, create a token<template v-if="!isIssue"> with <strong>Also allow pushing classes</strong> ticked</template>, then paste it in <RouterLink to="/profile#credentials-profile">Private credentials</RouterLink> as upubhub.</p>
+      <p v-if="!status.token_saved" class="notice-warn small" data-testid="push-token">Save a upubhub token first: in upubhub open your dashboard and choose Connections under Write, create a token<template v-if="!isIssue"> with <strong>Also allow pushing classes</strong> ticked</template>, then paste it in <RouterLink to="/profile#credentials-profile">Private credentials</RouterLink> as upubhub.</p>
       <p v-if="status.plan.error" class="error-text">{{ status.plan.error }}</p>
       <template v-if="status.problems.length">
         <p class="error-text">The {{ what }} package has {{ status.problems.length }} problem{{ status.problems.length === 1 ? '' : 's' }} to fix before it can be pushed:</p>

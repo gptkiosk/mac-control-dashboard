@@ -10,6 +10,10 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+### Changed
+
+- **The upubhub token hint says where the page is.** upubhub moved Connections from Money to the Write group of its dashboard menu. The push panel, the how-to and the missing-token message now say to open the upubhub dashboard and choose Connections under Write.
+
 ## [0.6.102] - 2026-12-01
 
 ### Added

@@ -466,7 +466,7 @@ Templates are data only and never run code here. An imported template is marked 
 
 The upubhub templates can send the finished package to upubhub.com as private drafts and an invite-only class, after your final sign-off.
 
-1. In upubhub, open Connections and create a token with Also allow pushing classes ticked (Teacher plan). Copy it; it is shown once.
+1. In upubhub, open your dashboard, choose Connections under Write, and create a token with Also allow pushing classes ticked (Teacher plan). Copy it; it is shown once.
 2. In the dashboard, open Settings, General, Private credentials and save it as upubhub.
 3. Start a project from the upubhub class, textbook or lesson plan template. To use your own writing, set the content source to your own files and put inputs/textbook.md (and inputs/lesson-plans/*.md) in the project folder.
 4. Run the project to the push story. Its Push to upubhub panel stays off until your final sign-off is done, the token is saved and the package check passes, and lists anything missing.
