@@ -10,6 +10,13 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+### Fixed
+
+- **A fix story could not see the review it was meant to apply.** A story is given the whole report of each story it depends on, but
+  three or more of those shared the room equally, so a report a little over its share was cut to a digest even when the others were a
+  line long. The room is now shared by need, so a long report beside short ones arrives whole. A human sign-off between a review and its
+  fix also no longer hides the review: the stories behind the sign-off count as direct prerequisites.
+
 ## [0.6.103] - 2026-12-02
 
 ### Changed

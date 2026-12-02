@@ -1988,6 +1988,28 @@ def _context_lineage(document,story):
     if story:visit(story)
     return ordered_keys+([story] if story else []),by_key
 
+def _direct_prerequisites(by_key,story):
+    """The stories whose reports this story acts on: the ones it depends on, and, behind a human story among them, the ones that story
+    depends on. A sign-off between a review and its fix writes no report of its own, so without this the fix would get the review as a
+    digest with the findings cut out."""
+    out=set();seen=set();todo=list(by_key[story].get('depends_on',[]))
+    while todo:
+        key=todo.pop()
+        if key in seen or key not in by_key: continue
+        seen.add(key);out.add(key)
+        if by_key[key].get('assignee')=='human': todo+=by_key[key].get('depends_on',[])
+    return out
+
+def _direct_limits(lengths):
+    """How many characters each direct prerequisite's entry may take, by entry id. They share CONTEXT_DIRECT_TOTAL by need: a short report
+    uses only its own length and what it leaves goes to the longer ones, so one long report beside short ones still arrives whole. No entry
+    gets more than CONTEXT_DIRECT_LIMIT or less than CONTEXT_DIRECT_FLOOR."""
+    out={};left=CONTEXT_DIRECT_TOTAL;todo=sorted(lengths.items(),key=lambda kv:kv[1])
+    for i,(key,length) in enumerate(todo):
+        out[key]=max(CONTEXT_DIRECT_FLOOR,min(CONTEXT_DIRECT_LIMIT,length,left//(len(todo)-i)))
+        left=max(0,left-out[key])
+    return out
+
 def context(s,p,story=None,workspace=None):
     manifest=json.loads(p.approved_manifest) if p.approved_manifest else {'document':document(p),'revision':p.revision}
     d=manifest['document']
@@ -2017,7 +2039,7 @@ def context(s,p,story=None,workspace=None):
         if relevant and key not in seen:
             seen.add(key);candidates.append(r)
             if counted:global_decisions+=1
-    direct_keys=set(by_key[story].get('depends_on',[])) if story and story in by_key else set()
+    direct_keys=_direct_prerequisites(by_key,story) if story and story in by_key else set()
     direct_cards={t.card_id for t in task_rows if t.node_key in direct_keys}
     ledger=write_ledger(s,p)
     story_nodes=[by_key[k] for k in lineage if k in by_key] if story else [n for n in d['nodes'] if n['kind']=='story']
@@ -2071,14 +2093,14 @@ def context(s,p,story=None,workspace=None):
     # A bounded brief keeps every story's prompt small; the cut-off names the file with the rest, so nothing is lost.
     budget=CONTEXT_PAYLOAD_BUDGET+max(0,len(str(d['brief'])[:BRIEF_LIMIT].encode())-5000)
     is_direct=lambda r:r.card_id in direct_cards and r.kind in ('handoff','checkpoint')
-    direct_limit=max(CONTEXT_DIRECT_FLOOR,min(CONTEXT_DIRECT_LIMIT,CONTEXT_DIRECT_TOTAL//max(1,sum(1 for r in candidates if is_direct(r)))))
+    direct_limit=_direct_limits({r.id:len(str(r.text or '').strip()) for r in candidates if is_direct(r)})
     # The budget grows by what the direct prerequisites' reports need beyond the old digest size, so carrying them in full drops nothing else.
-    budget+=sum(max(0,len(_digest(r.text,direct_limit).encode())-CONTEXT_DIRECT_FLOOR) for r in candidates if is_direct(r))
+    budget+=sum(max(0,len(_digest(r.text,direct_limit[r.id]).encode())-CONTEXT_DIRECT_FLOOR) for r in candidates if is_direct(r))
     for r in candidates:
         ref=f'ledger #{r.id}'
         # Full text for what the story builds on directly (it has to act on it, and a sandboxed run cannot open the ledger file), a digest
         # for the rest of the lineage and a shorter one for everything else. The full text of everything is in the ledger file.
-        if is_direct(r):text=_digest(r.text,direct_limit,ref)
+        if is_direct(r):text=_digest(r.text,direct_limit[r.id],ref)
         elif r.card_id in relevant_cards:text=_digest(r.text,CONTEXT_DIGEST_LIMIT,ref)
         elif r.kind=='decision':text=_digest(r.text,300,ref)
         else:text=_digest(r.text,CONTEXT_TAIL_LIMIT,ref)

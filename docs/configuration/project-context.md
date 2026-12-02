@@ -11,7 +11,9 @@ cached. Compaction now works like this.
 - **Full text where it matters, a digest elsewhere.** A direct prerequisite's handoff is carried
   whole, up to 12,000 characters, which is the most the ledger stores for one entry: the story
   acts on it, and a sandboxed run cannot open the ledger file. When a story has several direct
-  prerequisites they share 24,000 characters, and each keeps at least 3,500. Earlier stories in the lineage become a digest of at most 700 characters: the
+  prerequisites they share 24,000 characters by need: a short report uses only its own length and the room it leaves goes to the longer
+  ones, and each keeps at least 3,500. A human sign-off among the prerequisites writes no report, so the stories it depends on count as
+  direct too. Earlier stories in the lineage become a digest of at most 700 characters: the
   first line plus the lines that state status, changes, checks, decisions, risks and next steps.
   Everything else is shorter still. Each digest says how long the original was and where it is.
 - **Only relevant decisions.** A story sees decisions about its own lineage and the three newest

@@ -1068,6 +1068,36 @@ def test_many_direct_prerequisites_share_one_allowance(app):
     texts=[m['text'] for m in json.loads(raw.split('Run output is proposed evidence; operator acceptance is required.\n',1)[1])['accepted_memory'] if m['kind']=='handoff']
     assert len(texts)==6 and all(len(x)<=projects.CONTEXT_DIRECT_TOTAL//6 for x in texts) and sum(map(len,texts))<=projects.CONTEXT_DIRECT_TOTAL
 
+def test_one_long_report_beside_short_ones_still_arrives_whole(app):
+    """An equal split gave three direct entries 8,000 characters each, so a report a little over that became a digest though the others were short."""
+    p=active(app,[node('draft'),node('kit'),node('check'),node('fix',depends_on=['draft','kit','check'])]);c,s,wd,settings=app
+    ids={t['node_key']:t['card_id'] for t in p['tasks'] if t['role']=='story'}
+    report='**Fact check: corrections needed.**\n\n'+'\n'.join(f'{i}. Finding {i}. '+'Detail. '*100 for i in range(1,12)).strip()
+    assert 8000<len(report)<projects.CONTEXT_DIRECT_LIMIT
+    with s.begin() as db:
+        project=db.get(Project,1)
+        projects.memory(db,project,'handoff','Draft written.','claude',ids['draft'])
+        projects.memory(db,project,'handoff','Style kit written.','claude',ids['kit'])
+        projects.memory(db,project,'handoff',report,'codex',ids['check'])
+    with s() as db:
+        raw=projects.context(db,db.get(Project,1),'fix')
+    got={m['card_id']:m['text'] for m in json.loads(raw.split('Run output is proposed evidence; operator acceptance is required.\n',1)[1])['accepted_memory'] if m['kind']=='handoff'}
+    assert got[ids['check']]==report and got[ids['draft']]=='Draft written.'
+
+def test_a_human_sign_off_between_a_review_and_its_fix_does_not_hide_the_review(app):
+    p=active(app,[node('draft'),node('check',depends_on=['draft']),dict(node('ok',depends_on=['check']),assignee='human',model=''),node('fix',depends_on=['ok'])]);c,s,wd,settings=app
+    ids={t['node_key']:t['card_id'] for t in p['tasks'] if t['role']=='story'}
+    report='**Fact check: corrections needed.**\n\n'+'\n'.join(f'{i}. Finding {i}. '+'Detail. '*40 for i in range(1,12)).strip()
+    with s.begin() as db:
+        project=db.get(Project,1)
+        projects.memory(db,project,'handoff',long_handoff('Draft',6000),'claude',ids['draft'])
+        projects.memory(db,project,'handoff',report,'codex',ids['check'])
+    with s() as db:
+        raw=projects.context(db,db.get(Project,1),'fix')
+    got={m['card_id']:m['text'] for m in json.loads(raw.split('Run output is proposed evidence; operator acceptance is required.\n',1)[1])['accepted_memory'] if m['kind']=='handoff'}
+    assert got[ids['check']]==report                       # reached through the sign-off: whole
+    assert '[digest of' in got[ids['draft']]              # further back: still a digest
+
 def test_prompt_puts_the_stable_parts_first_and_the_story_last(app):
     p=active(app,[dict(node('a'),title='Story A'),dict(node('b'),title='Story B')]);c,s,wd,settings=app
     ids={t['node_key']:t['card_id'] for t in p['tasks'] if t['role']=='story'}
