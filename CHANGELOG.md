@@ -10,6 +10,8 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+## [0.6.103] - 2026-12-02
+
 ### Changed
 
 - **The upubhub token hint says where the page is.** upubhub moved Connections from Money to the Write group of its dashboard menu. The push panel, the how-to and the missing-token message now say to open the upubhub dashboard and choose Connections under Write.
@@ -1741,6 +1743,7 @@ Before versioned releases the work was grouped into phases. These notes describe
 [0.6.71]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.70...v0.6.71
 [0.6.70]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.69...v0.6.70
 
+[0.6.103]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.102...v0.6.103
 [0.6.102]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.101...v0.6.102
 [0.6.101]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.100...v0.6.101
 [0.6.100]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.99...v0.6.100
