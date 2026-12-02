@@ -10,6 +10,8 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+## [0.6.101] - 2026-12-01
+
 ### Added
 
 - **Add a picture you made in another tool to a media slot.** Media studio could only fill a slot by generating with fal, so a project whose
@@ -1725,6 +1727,7 @@ Before versioned releases the work was grouped into phases. These notes describe
 [0.6.71]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.70...v0.6.71
 [0.6.70]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.69...v0.6.70
 
+[0.6.101]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.100...v0.6.101
 [0.6.100]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.99...v0.6.100
 [0.6.99]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.98...v0.6.99
 [0.6.98]: https://github.com/gptkiosk/mac-control-dashboard/compare/v0.6.97...v0.6.98
