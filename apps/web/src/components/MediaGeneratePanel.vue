@@ -2,9 +2,10 @@
 import NoteFold from '@/components/NoteFold.vue'
 import MediaPlanForm from '@/components/MediaPlanForm.vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { getJson, postJson, patchJson } from '@/lib/api'
+import { getJson, postJson, patchJson, postFile } from '@/lib/api'
 interface Plan { endpoint: string; estimate_usd: number | null }
-interface Slot { plan_sha256?: string; width?: number; height?: number; resolution?: string | null; seconds?: number[] | null; name: string; kind: 'image' | 'video'; world: string | null; purpose: string; prompt: string; published: boolean; unreviewed?: number; published_bytes?: number; skipped?: boolean; history?: { ts: number; event: string; detail: string }[]; inbox?: string | null; candidates: string[]; waiting_for_stills: string[]; plans: Record<Tier, Plan> }
+interface Made { tool: string; model: string }
+interface Slot { made_with?: Made | null; candidate_made_with?: Record<string, Made | null>; plan_sha256?: string; width?: number; height?: number; resolution?: string | null; seconds?: number[] | null; name: string; kind: 'image' | 'video'; world: string | null; purpose: string; prompt: string; published: boolean; unreviewed?: number; published_bytes?: number; skipped?: boolean; history?: { ts: number; event: string; detail: string }[]; inbox?: string | null; candidates: string[]; waiting_for_stills: string[]; plans: Record<Tier, Plan> }
 interface Storage { published_bytes: number; unused_bytes: number; unused_count: number }
 interface Summary { published: number; skipped: number; pending: number; total: number; complete: boolean; text: string }
 interface Job { id: string; state: 'queued' | 'running' | 'done' | 'failed'; progress: string; slot: string; error: string | null; files: { path: string; bytes: number }[] }
@@ -30,6 +31,25 @@ async function savePlan(s: Slot) {
   finally {savingPlan.value=false}
 }
 const keyOk = ref(props.keySaved ?? false)
+// Where this project's pictures are made when that is not fal (its template's setting, for example "Codex images"), and the tool named on a file you add.
+const ownSource = ref<string | null>(null), ownMax = ref(30 * 1024 * 1024), ownTool = ref('')
+const madeLine = (m?: Made | null) => (m ? `Made with ${m.tool}${m.model ? ` · ${m.model}` : ''}` : '')
+async function addOwn(s: Slot, files: FileList | null, input?: HTMLInputElement) {
+  const f = files?.[0]
+  if (input) input.value = ''
+  if (!f || working.value[s.name]) return
+  const tool = ownTool.value.trim()
+  if (tool.length < 2) { note.value[s.name] = { ok: false, text: 'Say which tool made this picture first (for example Codex images). The art inventory records it.' }; return }
+  if (f.size > ownMax.value) { note.value[s.name] = { ok: false, text: `That file is over ${Math.round(ownMax.value / 1048576)} MB.` }; return }
+  working.value[s.name] = true
+  note.value[s.name] = { ok: true, text: `Adding ${f.name}…` }
+  try {
+    const r = await postFile<{ candidate: string }>(`/api/media/candidate?working_dir=${encodeURIComponent(folder.value)}&slot=${encodeURIComponent(s.name)}&tool=${encodeURIComponent(tool)}`, f)
+    more.value[s.name] = false
+    note.value[s.name] = { ok: true, text: `Added ${r.candidate}, made with ${tool}. Nothing was spent. Look at it, then Accept and publish.` }
+    await loadSlots()
+  } catch (e) { note.value[s.name] = { ok: false, text: e instanceof Error ? e.message : String(e) } } finally { working.value[s.name] = false }
+}
 const summary = ref<Summary | null>(null)
 const cost = ref<{ spent_usd: number; spent_runs: number } | null>(null)
 const storage = ref<Storage | null>(null)
@@ -57,6 +77,9 @@ async function loadSlots() {
     summary.value = data.summary ?? null
     cost.value = (data as { cost?: { spent_usd: number; spent_runs: number } }).cost ?? null
     storage.value = (data as { storage?: Storage }).storage ?? null
+    const own = data as { own_source?: string | null; own_max_bytes?: number }
+    ownSource.value = own.own_source ?? null; ownMax.value = own.own_max_bytes ?? ownMax.value
+    if (!ownTool.value && ownSource.value) ownTool.value = ownSource.value
     for (const s of data.slots) { tier.value[s.name] ||= data.default_tiers?.[s.kind] || 'standard'; count.value[s.name] ||= 1 }
   } catch (e) { error.value = e instanceof Error ? e.message : String(e); slots.value = [] }
 }
@@ -97,7 +120,7 @@ function jobLine(j: Job, n: number, of: number) {
 const unfinished = computed(() => jobs.value.filter(j => j.state === 'queued' || j.state === 'running').length)
 function queue(slot: string, ids: string[]) { for (const id of ids) jobs.value.push({ id, state: 'queued', progress: '', slot, error: null, files: [] }) }
 const confirmBox = ref<HTMLInputElement | null>(null)
-const CONFIRM_HINT = 'Tick "I understand each run spends from my fal account" at the top of this section first.'
+const CONFIRM_HINT = 'Tick "I understand each Generate run spends from my fal account" at the top of this section first.'
 // A button that does nothing is the worst answer. Without the acknowledgement it says why and takes you to the box.
 function needConfirm(slot?: string) {
   if (slot) note.value[slot] = { ok: false, text: CONFIRM_HINT } ; else error.value = CONFIRM_HINT
@@ -195,7 +218,8 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
 <template>
   <section class="media-gen" aria-labelledby="media-gen-title">
     <h3 id="media-gen-title">Media studio</h3>
-    <p class="muted small">Make, preview and publish site art and video. Each run spends from your fal account, and nothing starts until you confirm.</p>
+    <p class="muted small">Make, preview and publish site art and video. Generate here with fal (each run spends from your fal account, and nothing starts until you confirm), or add a picture you made in another tool at no cost.</p>
+    <p v-if="ownSource" class="own-source small" role="note" data-testid="own-source">This project's art source is <strong>{{ ownSource }}</strong>. Make each picture there from <code>media/prompts.md</code>, then use <strong>Add a picture you made</strong> on its slot. The <strong>Generate</strong> buttons here always use fal, not {{ ownSource }}.</p>
     <div v-if="slots.length" class="cost-strip" data-testid="cost-strip" role="group" aria-label="Media cost">
       <div><span class="k">Spent so far</span><strong>{{ spentLine }}</strong><small>estimate from finished runs</small></div>
       <div><span class="k">Left to make</span><strong>{{ leftLine }}</strong><small>{{ todo.length }} {{ todo.length === 1 ? 'item' : 'items' }} at the chosen tiers</small></div>
@@ -207,10 +231,10 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
       <span v-if="clearNote" class="ok-text small" role="status">{{ clearNote }}</span>
     </div>
     <NoteFold label="How media is made"><p class="muted small">
-      MCD makes the call with your saved key, which never reaches an agent or the project folder. The folder's <code>media/slots.json</code> only supplies prompts and file names; no code from it is run.
+      <strong>Generate</strong> always uses fal: MCD makes the call with your saved key, which never reaches an agent or the project folder. No other tool (Codex, Antigravity) is called from here; a picture made in one is added to its slot as a file and recorded with the tool you name. Every take and published file shows what made it. The folder's <code>media/slots.json</code> only supplies prompts and file names; no code from it is run.
       Make it, look at it, <strong>Accept</strong> the one you like, and it is published into the site. Published items stay out of the way.
     </p></NoteFold>
-    <div v-if="!keyOk" class="key-needed" role="status"><RouterLink to="/profile#credentials-profile" class="btn">Add fal key in Settings</RouterLink><RouterLink to="/help?topic=fal-key" class="small">fal key how-to</RouterLink></div>
+    <div v-if="!keyOk" class="key-needed" role="status"><span v-if="ownSource" class="muted small">Only needed to generate with fal.</span><RouterLink to="/profile#credentials-profile" class="btn">Add fal key in Settings</RouterLink><RouterLink to="/help?topic=fal-key" class="small">fal key how-to</RouterLink></div>
     <label v-if="!props.workingDir">Project folder
       <select v-model="folder" class="input" aria-label="Project folder" @change="loadSlots">
         <option value="">Choose a folder with media slots</option>
@@ -218,7 +242,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
       </select>
     </label>
     <p v-if="!props.workingDir && folders.length === 0" class="muted small">No folder with <code>media/slots.json</code> was found in your allowed working directories.</p>
-    <label class="check approve"><input ref="confirmBox" v-model="confirm" type="checkbox" /> I understand each run spends from my fal account. Estimates are shown, but fal's invoice is the truth, and nothing here limits spending.</label>
+    <label class="check approve"><input ref="confirmBox" v-model="confirm" type="checkbox" /> I understand each Generate run spends from my fal account. Estimates are shown, but fal's invoice is the truth, and nothing here limits spending. Adding a picture I made elsewhere spends nothing.</label>
     <p v-if="slots.length" class="small" role="status" data-testid="summary">
       {{ published.length }} published · {{ skipped.length }} skipped · {{ review.length }} waiting for your decision · {{ todo.length }} not made yet<template v-if="unfinished"> · <strong>{{ unfinished }} generating now</strong></template>
     </p>
@@ -243,6 +267,7 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
           <video v-if="isVideo(c)" :src="candidateUrl(c)" class="thumb" controls muted loop preload="metadata" :aria-label="`Preview of ${c}`" />
           <a v-else :href="candidateUrl(c)" target="_blank" rel="noopener" :aria-label="`Open ${c} full size`"><img :src="candidateUrl(c)" class="thumb" loading="lazy" :alt="`Candidate ${c}`" /></a>
           <span class="small">{{ c }}</span>
+          <span v-if="madeLine(s.candidate_made_with?.[c])" class="muted small" data-testid="take-made-with">{{ madeLine(s.candidate_made_with?.[c]) }}</span>
           <button type="button" class="btn primary" :disabled="working[s.name]" :aria-label="`Accept ${c}`" @click="accept(s, c)">{{ working[s.name] ? 'Working…' : 'Accept and publish' }}</button>
         </li>
       </ul>
@@ -255,6 +280,11 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
         <input v-model.number="count[s.name]" class="input" type="number" min="1" max="4" :aria-label="`${s.name} how many`" />
         <span class="small">{{ money(estimate(s)) }}</span>
         <button type="button" class="btn primary" :disabled="!keyOk || busy || savingPlan || !!editing || activeFor(s.name)" @click="generate(s)">{{ activeFor(s.name) ? 'Generating…' : 'Generate' }}</button>
+      </div>
+      <div v-if="more[s.name]" class="controls own" data-testid="own-file">
+        <label class="own-tool">Made with<input v-model="ownTool" class="input" type="text" maxlength="60" placeholder="for example Codex images" :aria-label="`Tool that made the picture for ${s.name}`" /></label>
+        <label class="btn" :class="{ disabled: working[s.name] || s.kind !== 'image' }">Add a picture you made…<input type="file" accept="image/png,image/jpeg,image/webp" class="visually-hidden" :disabled="working[s.name] || s.kind !== 'image'" :aria-label="`Add a picture you made for ${s.name}`" @change="addOwn(s, ($event.target as HTMLInputElement).files, $event.target as HTMLInputElement)" /></label>
+        <span class="muted small">{{ s.kind === 'image' ? 'PNG, JPEG or WebP. No spend.' : 'Pictures only; clips are generated here.' }}</span>
       </div>
       <p v-if="note[s.name]" class="small" :class="note[s.name]!.ok ? 'ok-text' : 'error-text'" :role="note[s.name]!.ok ? 'status' : 'alert'" :data-note="s.name">{{ note[s.name]!.text }}</p>
       <p v-for="(j, i) in jobsFor(s.name)" :key="j.id" class="job small" :class="j.state === 'failed' ? 'error-text' : j.state === 'done' ? 'ok-text' : ''" :role="j.state === 'failed' ? 'alert' : 'status'" :data-job="s.name">
@@ -278,6 +308,11 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
         <span class="small">{{ money(estimate(s)) }}</span>
         <button type="button" class="btn primary" :disabled="!keyOk || busy || savingPlan || !!editing || activeFor(s.name) || s.waiting_for_stills.length > 0" @click="generate(s)">{{ activeFor(s.name) ? 'Generating…' : 'Generate' }}</button>
         <button type="button" class="btn" :disabled="working[s.name]" :aria-label="`Skip ${s.name}`" @click="decide(s, 'skip')">Skip: use the fallback</button>
+      </div>
+      <div class="controls own" data-testid="own-file">
+        <label class="own-tool">Made with<input v-model="ownTool" class="input" type="text" maxlength="60" placeholder="for example Codex images" :aria-label="`Tool that made the picture for ${s.name}`" /></label>
+        <label class="btn" :class="{ disabled: working[s.name] || s.kind !== 'image' }">Add a picture you made…<input type="file" accept="image/png,image/jpeg,image/webp" class="visually-hidden" :disabled="working[s.name] || s.kind !== 'image'" :aria-label="`Add a picture you made for ${s.name}`" @change="addOwn(s, ($event.target as HTMLInputElement).files, $event.target as HTMLInputElement)" /></label>
+        <span class="muted small">{{ s.kind === 'image' ? 'PNG, JPEG or WebP. No spend.' : 'Pictures only; clips are generated here.' }}</span>
       </div>
       <p v-if="note[s.name]" class="small" :class="note[s.name]!.ok ? 'ok-text' : 'error-text'" :role="note[s.name]!.ok ? 'status' : 'alert'" :data-note="s.name">{{ note[s.name]!.text }}</p>
       <p v-for="(j, i) in jobsFor(s.name)" :key="j.id" class="job small" :class="j.state === 'failed' ? 'error-text' : j.state === 'done' ? 'ok-text' : ''" :role="j.state === 'failed' ? 'alert' : 'status'" :data-job="s.name">
@@ -306,12 +341,13 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
         <figcaption>
           <strong>{{ s.name }}</strong>
           <span class="muted small">{{ s.kind }}<template v-if="s.published_bytes"> · {{ bytes(s.published_bytes) }}</template> <span class="ok-text">✓ published</span><template v-if="s.unreviewed"> · new take waiting</template></span>
+          <span v-if="madeLine(s.made_with)" class="muted small" data-testid="made-with">{{ madeLine(s.made_with) }}</span>
         </figcaption>
         <details class="more-actions">
           <summary class="small muted">More</summary>
           <p v-if="lastEvent(s)" class="muted small">Last: {{ lastEvent(s) }}</p>
           <div class="controls">
-            <button type="button" class="btn" :aria-label="`Regenerate ${s.name}`" @click="more[s.name] = !more[s.name]">{{ more[s.name] ? 'Cancel' : 'Regenerate…' }}</button>
+            <button type="button" class="btn" :aria-label="`Regenerate ${s.name}`" @click="more[s.name] = !more[s.name]">{{ more[s.name] ? 'Cancel' : 'Replace…' }}</button>
             <button v-if="s.plan_sha256 && editing !== s.name" type="button" class="btn" :aria-label="`Revise the plan for ${s.name}`" :disabled="busy || savingPlan || unfinished > 0 || (s.unreviewed ?? 0) > 0" @click="openPlan(s)">Revise prompt…</button>
           </div>
           <MediaPlanForm v-if="editing === s.name" v-model="editPlan" :kind="s.kind" published :saving="savingPlan" :busy="busy" @save="savePlan(s)" @cancel="editing = null" />
@@ -320,6 +356,11 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
             <input v-model.number="count[s.name]" class="input" type="number" min="1" max="4" :aria-label="`${s.name} how many`" />
             <span class="small">{{ money(estimate(s)) }}</span>
             <button type="button" class="btn primary" :disabled="!keyOk || busy || savingPlan || !!editing || activeFor(s.name)" @click="generate(s, (s.unreviewed ?? 0) > 0, true)">{{ activeFor(s.name) ? 'Generating…' : 'Generate' }}</button>
+          </div>
+          <div v-if="more[s.name]" class="controls own" data-testid="own-file">
+            <label class="own-tool">Made with<input v-model="ownTool" class="input" type="text" maxlength="60" placeholder="for example Codex images" :aria-label="`Tool that made the picture for ${s.name}`" /></label>
+            <label class="btn" :class="{ disabled: working[s.name] || s.kind !== 'image' }">Add a picture you made…<input type="file" accept="image/png,image/jpeg,image/webp" class="visually-hidden" :disabled="working[s.name] || s.kind !== 'image'" :aria-label="`Add a picture you made for ${s.name}`" @change="addOwn(s, ($event.target as HTMLInputElement).files, $event.target as HTMLInputElement)" /></label>
+            <span class="muted small">{{ s.kind === 'image' ? 'PNG, JPEG or WebP. No spend.' : 'Pictures only; clips are generated here.' }}</span>
           </div>
           <p v-if="more[s.name]" class="muted small">New takes appear under Waiting for your decision. The published file stays until you accept one.</p>
         </details>
@@ -349,6 +390,11 @@ onBeforeUnmount(() => { if (timer) clearInterval(timer) })
 .cost-strip .k { color: var(--text-muted); font-size: var(--font-size-xs); }
 .cost-strip strong { font-size: var(--font-size-lg); }
 .cost-strip small { color: var(--text-muted); font-size: var(--font-size-xs); }
+.own-source { padding: var(--gap-sm) var(--gap); border: 1px solid var(--accent, var(--surface-border)); border-radius: var(--radius); }
+.own-tool { flex-direction: row; align-items: center; gap: var(--gap-xs); }
+.own-tool .input { width: 14rem; max-width: 100%; }
+.own .btn.disabled { opacity: 0.5; pointer-events: none; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .approve { padding: var(--gap-sm) var(--gap); border: 1px solid var(--warn); border-radius: var(--radius); }
 .media-gen { display: flex; flex-direction: column; gap: var(--gap); padding-top: var(--gap); border-top: 1px solid var(--glass-border); }
 .batch { display: flex; flex-direction: column; gap: var(--gap-xs); padding: var(--gap); border: 1px solid var(--glass-border); border-radius: var(--radius, 8px); }

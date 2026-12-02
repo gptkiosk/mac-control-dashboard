@@ -38,3 +38,17 @@ The model list is in `apps/api/media_catalog.py`. Add a model there with its end
 A project whose working folder has `media/slots.json` gets a **Media** tab and, while slots are undecided, a banner on the project page. A human story about media links straight to it (**Open media review**), and its decision box offers the summary as your decision. Each slot ends **published** or **skipped** (the site uses its fallback); nothing else is left open.
 
 Decisions are kept with the project: `media/decisions.json` in the folder records, per slot, what was generated, accepted, rejected, published or skipped and by whom, and the project's ledger gets a matching entry. A published slot is not regenerated unless you choose Regenerate, and a slot with a generation running refuses a second. Every submission to fal is journaled in MCD's data directory, so a generation in flight when MCD restarts is finished at the next start rather than lost (or marked failed in the ledger if it cannot be resumed; it is never resubmitted).
+
+## Pictures made in another tool
+
+The **Generate** buttons in Media studio always call fal with the models above. No other tool is
+called from the dashboard. A picture made elsewhere (Codex images, Antigravity CLI, a camera) is
+brought in with **Add a picture you made** on its slot: choose a PNG, JPEG or WebP of at most
+30 MB and name the tool. It is stored as a take beside the generated ones, with a record of the
+tool you named, and is accepted and published the same way. Nothing is spent and the fal key is
+not needed. Clips cannot be added this way.
+
+Every take and published file shows the tool and model that made it. When a project's template has
+an art source setting that is not fal (for example "Codex images"), Media studio says so at the top.
+A human media story whose stage is `generate` can be signed off once every required slot has a
+take, whether generated or added.

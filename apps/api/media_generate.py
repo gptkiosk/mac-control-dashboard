@@ -521,6 +521,56 @@ VIDEO_SUFFIXES = {".mp4", ".mov", ".webm", ".mkv", ".m4v"}
 IMAGE_SUFFIXES_IN = {".png", ".jpg", ".jpeg", ".webp", ".avif", ".heic"}
 
 
+OWN_MAX = 30 * 1024 * 1024
+OWN_TOOL_RE = re.compile(r"^[\w .,()+/&'-]{2,60}$")
+
+
+def _image_ext(data):
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return ".png"
+    if data[:3] == b"\xff\xd8\xff":
+        return ".jpg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return ".webp"
+    return None
+
+
+def add_own(root, slot, data, tool):
+    """Store a picture the operator made in another tool (Codex, Antigravity, a camera, anything) as a candidate of an image slot, with the same
+    record of its tool that a generated take carries. No provider is called and nothing is spent. Returns the candidate's file name."""
+    tool = " ".join(str(tool or "").split())
+    if slot["kind"] != "image":
+        raise MediaError("Only pictures can be added here. Make a clip in Media studio, or ingest your own with tools/media/media.py.", 422)
+    if not OWN_TOOL_RE.fullmatch(tool):
+        raise MediaError("Say which tool made this picture (2 to 60 letters, digits and plain punctuation); the inventory records it.", 422)
+    if not data:
+        raise MediaError("The file is empty.", 422)
+    if len(data) > OWN_MAX:
+        raise MediaError(f"A picture can be at most {OWN_MAX // (1024 * 1024)} MB.", 413)
+    ext = _image_ext(data)
+    if ext is None:
+        raise MediaError("Only PNG, JPEG or WebP pictures can be added.", 422)
+    media = root / "media"
+    out = media / "candidates"
+    if media.is_symlink() or out.is_symlink():
+        raise MediaError("The media folder must be a regular project folder.", 422)
+    out.mkdir(parents=True, exist_ok=True)
+    n = 1
+    while any((out / f"{slot['name']}-{n}{e}").exists() for e in CANDIDATE_SUFFIXES):
+        n += 1
+    target = out / f"{slot['name']}-{n}{ext}"
+    with open(target, "xb") as fh:
+        fh.write(data)
+    if shutil.which("ffprobe"):
+        check = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type", "-of", "json", str(target)], capture_output=True, text=True, timeout=60)
+        if check.returncode != 0:
+            target.unlink()
+            raise MediaError("That file is not a readable picture, so it was not kept.", 422)
+    target.with_suffix(".json").write_text(json.dumps({"tool": f"{tool} (made by the operator, added in Media studio)", "model": "",
+                                                       "terms": "Made by the operator outside the dashboard; see that tool's terms", "prompt": slot["prompt"]}, indent=2))
+    return target.name
+
+
 def is_published(root, slot):
     folder = "video" if slot["kind"] == "video" else "img"
     path = inside(root, f"assets/{folder}/{slot['name']}." + ("mp4" if slot["kind"] == "video" else "jpg"))

@@ -10,6 +10,21 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+### Added
+
+- **Add a picture you made in another tool to a media slot.** Media studio could only fill a slot by generating with fal, so a project whose
+  pictures are made in Codex, Antigravity or anything else had no way to bring them in, and its human "generate" story could not be signed
+  off. Each picture slot now has **Add a picture you made**: choose a PNG, JPEG or WebP, name the tool, and it becomes a take to accept and
+  publish like any other. No provider is called and nothing is spent; the art inventory records the tool you named.
+- **Media studio says what made each picture.** Every take and every published file shows the tool and model behind it, for example
+  "Made with fal (run by MCD) · fal-ai/nano-banana-2/edit" or "Made with Codex images (made by the operator, added in Media studio)".
+
+### Changed
+
+- **Media studio no longer reads as if fal were the only source.** It states that the Generate buttons always use fal, that the spending
+  acknowledgement is about Generate only, and, when the project's template says its art is made elsewhere (for example "Codex images"), it
+  says so at the top and points to adding the file. The message that blocks a media story's sign-off now names both ways to fill a slot.
+
 ## [0.6.100] - 2026-12-01
 
 ### Fixed

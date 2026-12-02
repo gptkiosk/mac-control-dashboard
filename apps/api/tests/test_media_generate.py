@@ -764,3 +764,64 @@ def test_hash_records_skip_the_dashboards_own_files_and_change_only_exact_old_va
     assert notes == {"x": "c" * 64, "y": "a" * 63, "list": [{"path": "p.jpg", "size": 9, "sha256": "c" * 64}]}
     assert json.loads((tmp_path / "media" / "slots.json").read_text())["note"] == "a" * 64
     assert mg.update_hash_records(tmp_path, before, before) == []
+
+
+# ------------------------------------------------------------------ a picture made in another tool
+
+def own(client, folder, slot, data, tool="Codex images"):
+    return client.post("/api/media/candidate", params={"working_dir": str(folder), "slot": slot, "tool": tool}, content=data, headers={"Content-Type": "image/png"})
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 64
+
+
+def test_a_picture_made_in_another_tool_becomes_a_take_without_calling_fal(env, monkeypatch):
+    client, folder = env
+    monkeypatch.setattr(mg.shutil, "which", lambda name: None)             # the bytes here are not a decodable picture; the type check is what is under test
+    (folder / "assets" / "img" / "hero-still.jpg").unlink()
+    r = own(client, folder, "hero-still", PNG)
+    assert r.status_code == 201 and r.json() == {"candidate": "hero-still-1.png", "slot": "hero-still"}
+    assert FakeFal.log == []                                               # no provider call, no spend
+    side = json.loads((folder / "media" / "candidates" / "hero-still-1.json").read_text())
+    assert side["tool"] == "Codex images (made by the operator, added in Media studio)" and side["prompt"]
+    row = next(s for s in client.get("/api/media/slots", params={"working_dir": str(folder)}).json()["slots"] if s["name"] == "hero-still")
+    assert row["candidates"] == ["hero-still-1.png"] and row["candidate_made_with"]["hero-still-1.png"]["tool"].startswith("Codex images")
+    assert row["history"][-1]["event"] == "added" and "Codex images" in row["history"][-1]["detail"]
+    assert own(client, folder, "hero-still", PNG).json()["candidate"] == "hero-still-2.png"      # a second one never overwrites the first
+    assert client.get("/api/media/ledger").json()["runs"] == 0
+
+
+def test_an_added_picture_must_be_a_picture_for_a_picture_slot_with_a_named_tool(env, monkeypatch):
+    client, folder = env
+    monkeypatch.setattr(mg.shutil, "which", lambda name: None)
+    video = next(s["name"] for s in SLOTS["slots"] if s["kind"] == "video")
+    assert own(client, folder, "hero-still", b"#!/bin/sh\necho hi\n").status_code == 422          # not a picture
+    assert own(client, folder, "hero-still", b"").status_code == 422
+    assert own(client, folder, video, PNG).status_code == 422                                      # clips are not added this way
+    assert own(client, folder, "hero-still", PNG, tool="x").status_code == 422                     # the inventory needs the tool
+    assert own(client, folder, "hero-still", PNG, tool="<script>").status_code == 422
+    assert own(client, folder, "no-such-slot", PNG).status_code == 404
+    assert not (folder / "media" / "candidates").exists() or not list((folder / "media" / "candidates").iterdir())
+    import profiles
+    profiles.bridge_token(get_settings(), True)
+    assert bridge(client).post("/api/media/candidate", params={"working_dir": str(folder), "slot": "hero-still", "tool": "Codex"}, content=PNG).status_code in {401, 403}
+
+
+@needs_ffmpeg
+def test_an_added_picture_is_published_with_its_own_tool_in_the_inventory_and_satisfies_the_media_story(env):
+    import media_plan
+    client, folder = env
+    small_slots(folder)
+    (folder / "assets" / "img" / "hero-still.jpg").unlink()
+    slots = json.loads((folder / "media" / "slots.json").read_text())
+    slots["slots"] = [s for s in slots["slots"] if s["name"] == "hero-still"]
+    (folder / "media" / "slots.json").write_text(json.dumps(slots))
+    with pytest.raises(mg.MediaError, match="generate a take or add a file you made elsewhere"):
+        media_plan.require_evidence(folder, "generate")
+    assert own(client, folder, "hero-still", FakeFal.still, tool="Antigravity CLI (Nano Banana)").status_code == 201
+    assert media_plan.require_evidence(folder, "generate") == ["hero-still"]                       # the human generate story can now be accepted
+    client.post("/api/media/pick", json={"working_dir": str(folder), "slot": "hero-still", "candidate": "hero-still-1.png"})
+    assert client.post("/api/media/publish", json={"working_dir": str(folder), "slot": "hero-still"}).status_code == 200
+    row = next(s for s in client.get("/api/media/slots", params={"working_dir": str(folder)}).json()["slots"] if s["name"] == "hero-still")
+    assert row["published"] and row["made_with"] == {"tool": "Antigravity CLI (Nano Banana) (made by the operator, added in Media studio)", "model": ""}
+    assert "Antigravity CLI (Nano Banana)" in (folder / "assets" / "ART-INVENTORY.md").read_text() and FakeFal.log == []
