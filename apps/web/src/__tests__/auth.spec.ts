@@ -52,7 +52,7 @@ describe('Authentication gate', () => {
     const {w,auth}=await mounted(LoginGate,'/login?error=signin_failed')
     auth.enabled=true; auth.localRecovery=true; await flushPromises()
     expect(w.text()).toContain('Sign-in did not complete')
-    expect(w.get('footer').text()).toBe(`© ${new Date().getFullYear()} Mac Control Dashboard · Bamcio LLC`)
+    expect(w.get('footer').text()).toBe(`© ${new Date().getFullYear()} Mac Control Dashboard · Bamcio Ventures LLC`)
     await w.get('input').setValue('private-token')
     await w.get('form').trigger('submit'); await flushPromises()
     expect((w.get('input').element as HTMLInputElement).value).toBe('')

@@ -3,19 +3,19 @@
 ## What the footer shows
 
 ```
-© 2026 Mac Control Dashboard · Bamcio LLC
+© 2026 Mac Control Dashboard · Bamcio Ventures LLC
 v0.2.0 • production • api 48b68fe · web 48b68fe
 ```
 
 - Product and owner come from the running app (`product_name`, `organization_name`), so the
-  Raspberry Pi Control Dashboard reads "© 2026 Raspberry Pi Control Dashboard · Bamcio LLC" with the
+  Raspberry Pi Control Dashboard reads "© 2026 Raspberry Pi Control Dashboard · Bamcio Ventures LLC" with the
   same layout.
 - `v0.2.0` is the version, `production` or `local` the environment, then the short commit of the API
   and of the web bundle. Two equal values mean both halves are current; different values mean a
   half-finished roll.
 - `• modified` appears when tracked files differ from the commit named, so a running build can always
   be told from the commit it claims. `• migrations` appears while a database migration is pending.
-- The owner is configuration, not code: `MAC_CONTROL_ORGANIZATION_NAME="Bamcio LLC"` in
+- The owner is configuration, not code: `MAC_CONTROL_ORGANIZATION_NAME="Bamcio Ventures LLC"` in
   `~/.mac-control/.env` (RCD: its own `.env`). The public default stays neutral for forks.
 
 ## One version, one source

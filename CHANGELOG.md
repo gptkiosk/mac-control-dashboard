@@ -10,6 +10,10 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+### Changed
+
+- **The footer owner is now Bamcio Ventures LLC.** The standard footer, the signed-out screen and the release information name Bamcio Ventures LLC, the same owner name the other Bamcio products show. Licence text is unchanged.
+
 ## [0.6.104] - 2026-12-02
 
 ### Fixed
