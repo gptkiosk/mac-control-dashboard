@@ -33,7 +33,7 @@ def auth(): return {'enabled':True,'user':{'email':'synthetic-preview@example.in
 @app.get('/healthz')
 def health(): return {'status':'ok','preview':True,'version':__version__,'git_sha':git_sha(),'web_git_sha':git_sha(),'git_dirty':True,'uptime_s':time.monotonic()-started,'data_dir_writable':True,'web_built':True,'environment':'synthetic preview','product_name':product.upper()+' fixture preview','product_short_name':product.upper(),'organization_name':'Synthetic data'}
 @app.get('/api/release')
-def release(): return {'version':__version__,'environment':'synthetic preview','commit_sha':git_sha(),'dirty':True,'has_migrations':False,'owner':'Bamcio LLC','product':product_name(),'product_short':product.upper()}
+def release(): return {'version':__version__,'environment':'synthetic preview','commit_sha':git_sha(),'dirty':True,'has_migrations':False,'owner':'Bamcio Ventures LLC','product':product_name(),'product_short':product.upper()}
 def product_name(): return 'Mac Control Dashboard' if product=='mcd' else 'Raspberry Pi Control Dashboard'
 @app.get('/api/profile')
 def profile(): return {'owner':'synthetic-preview@example.invalid','preferences':{'theme':'system','planning_bias':50,'working_dir':'','dashboard_origin':'','discord_channel_id':'','notify_plans':False,'allow_discord_planning':False,'allow_discord_control':False,'allow_discord_diagnostics':False,'setup':{'step':6,'status':'complete','confirmed':[]}},'discord_linked':False,'discord_user_id':None,'credentials':[],'origins':[]}
