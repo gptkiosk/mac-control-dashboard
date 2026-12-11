@@ -10,6 +10,14 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ## [Unreleased]
 
+### Security
+
+- The Agent tools panel now installs OpenClaw 2026.12.8 (was 2026.11.12), with its bundled npm raised
+  to 12.2.3 and ws to 8.23.2. This clears the high-severity undici and ws advisories in the OpenClaw
+  install. The tar advisories remain until npm ships a release built with tar 8: OpenClaw needs npm's
+  bundled copy, which cannot be overridden. `scripts/tools/check.py --apply` now keeps a tool's
+  `overrides` block when it bumps the pin.
+
 ### Changed
 
 - **The footer owner is now Bamcio Ventures LLC.** The standard footer, the signed-out screen and the release information name Bamcio Ventures LLC, the same owner name the other Bamcio products show. Licence text is unchanged.

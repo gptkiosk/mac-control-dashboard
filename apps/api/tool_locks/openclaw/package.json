@@ -4,6 +4,10 @@
   "private": true,
   "description": "Pinned install of openclaw for the dashboard's Agent tools panel. Bumped only by scripts/tools/check.py.",
   "dependencies": {
-    "openclaw": "2026.11.12"
+    "openclaw": "2026.12.8"
+  },
+  "overrides": {
+    "npm": "12.2.3",
+    "ws": "8.23.2"
   }
 }
