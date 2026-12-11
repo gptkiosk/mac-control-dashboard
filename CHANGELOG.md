@@ -12,6 +12,9 @@ Internal operator notes, private hostnames and personal identifiers are omitted 
 
 ### Security
 
+- The web app's test tooling now uses glob 14.0.7 and minimatch 11.0.10 (npm overrides), clearing
+  four medium advisories. These packages are dev-only and are not in the shipped app.
+
 - The Agent tools panel now installs OpenClaw 2026.12.8 (was 2026.11.12), with its bundled npm raised
   to 12.2.3 and ws to 8.23.2. This clears the high-severity undici and ws advisories in the OpenClaw
   install. The tar advisories remain until npm ships a release built with tar 8: OpenClaw needs npm's
