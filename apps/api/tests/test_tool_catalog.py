@@ -136,6 +136,25 @@ def test_applying_an_npm_bump_regenerates_the_lock_and_rehashes_the_catalog(repo
     assert raw["tools"]["claude-code"]["version"] == "2.1.332"          # nothing else moved
 
 
+def test_an_npm_bump_keeps_the_security_overrides(repo, tmp_path):
+    pkg = repo / "tool_locks/openclaw/package.json"
+    floors = json.loads(pkg.read_text()).get("overrides") or {"ws": "8.23.2"}
+    pkg.write_text(json.dumps({**json.loads(pkg.read_text()), "overrides": floors}))
+    answers = current_answers()
+    answers["https://registry.npmjs.org/openclaw/latest"] = {"version": "2099.1.1"}
+
+    class Done:
+        returncode, stderr = 0, ""
+
+    def fake_npm(argv, cwd, **kw):
+        (Path(cwd) / "package-lock.json").write_text(json.dumps({"lockfileVersion": 3, "packages": {"": {}}}))
+        return Done()
+
+    assert check.main(["--apply", "openclaw"], src=saved(tmp_path, answers), runner=fake_npm) == 0
+    after = json.loads(pkg.read_text())
+    assert after["dependencies"] == {"openclaw": "2099.1.1"} and after["overrides"] == floors
+
+
 def test_applying_a_hermes_bump_pins_the_new_commit_and_installer_hash(repo, tmp_path):
     answers = current_answers()
     new = "a" * 40

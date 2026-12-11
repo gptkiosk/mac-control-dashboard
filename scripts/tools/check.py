@@ -157,13 +157,23 @@ def problems(catalog: dict) -> list[str]:
 
 
 def write_package_json(comp: dict, cid: str, version: str) -> None:
+    """Rewrite the tool's package.json for the new pin. A hand-set `overrides` block (security floors for packages
+    the tool pins too low) is kept: `npm ci` applies it, and dropping it on a bump would bring the advisories back."""
     folder = API / comp["lock_dir"]
-    (folder / "package.json").write_text(json.dumps({
+    path = folder / "package.json"
+    try:
+        overrides = json.loads(path.read_text()).get("overrides")
+    except (OSError, ValueError):
+        overrides = None
+    body = {
         "name": f"rcd-tool-{cid}", "version": "0.0.0", "private": True,
         "description": f"Pinned install of {comp['package']} for the dashboard's Agent tools panel. "
                        "Bumped only by scripts/tools/check.py.",
         "dependencies": {comp["package"]: version},
-    }, indent=2) + "\n")
+    }
+    if overrides:
+        body["overrides"] = overrides
+    path.write_text(json.dumps(body, indent=2) + "\n")
 
 
 def apply_bump(catalog: dict, cid: str, found: dict, src: Source, runner=subprocess.run) -> str:
